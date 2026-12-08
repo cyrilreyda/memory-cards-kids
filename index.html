@@ -1159,10 +1159,19 @@ const BACKS = [
     <path d="M40 30l6.2 12.6 13.9 2-10 9.8 2.4 13.8L40 61.7l-12.5 6.5 2.4-13.8-10-9.8 13.9-2z" fill="#FFF4D6" stroke="#B07F00" stroke-width="2" stroke-linejoin="round"/>`) },
 ];
 // Стіл — тло під картками (CSS)
+// Хмари для столу «Небо»: кожна — пухнасті кружечки на пласкому низі, з блакитною тінню знизу.
+// У SVG лише подвійні лапки: адреса стоїть в url('…') всередині style="…" мініатюри
+function skyClouds(){
+  const cloud = (x, y, k, o)=>`<g transform="translate(${x} ${y}) scale(${k})" opacity="${o}">
+    <g fill="#CFE6F7" transform="translate(0 5)"><circle cx="14" cy="2" r="22"/><circle cx="46" cy="-12" r="32"/><circle cx="82" cy="0" r="24"/><rect x="-14" y="0" width="122" height="30" rx="15"/></g>
+    <g fill="#fff"><circle cx="14" cy="2" r="22"/><circle cx="46" cy="-12" r="32"/><circle cx="82" cy="0" r="24"/><rect x="-14" y="0" width="122" height="30" rx="15"/><circle cx="58" cy="-26" r="16" fill="#fff"/></g></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">`
+    + cloud(40, 100, 1.05, .95) + cloud(410, 85, .75, .9) + cloud(250, 200, 1.25, .95) + cloud(470, 300, .9, .9) + cloud(20, 320, .7, .85) + '</svg>';
+}
 const TABLES = [
   { id:'desk',  name:'Парта',        at:0,   css:'repeating-linear-gradient(90deg, rgba(150,90,30,.07) 0 3px, transparent 3px 31px), linear-gradient(#EFD2A8, #DDB27E)' },
   { id:'chalk', name:'Шкільна дошка', at:100, css:'radial-gradient(ellipse 32% 15% at 24% 26%, rgba(255,255,255,.08), transparent 70%), radial-gradient(ellipse 36% 17% at 76% 72%, rgba(255,255,255,.06), transparent 70%), linear-gradient(#3D4C52, #263237)' },
-  { id:'sky',   name:'Небо',         at:200, css:'radial-gradient(ellipse 22% 9% at 14% 20%, rgba(255,255,255,.9) 60%, transparent 62%), radial-gradient(ellipse 26% 10% at 84% 74%, rgba(255,255,255,.85) 60%, transparent 62%), radial-gradient(ellipse 16% 7% at 62% 12%, rgba(255,255,255,.75) 60%, transparent 62%), linear-gradient(#4FB3EE, #D9F2FF)' },
+  { id:'sky',   name:'Небо',         at:200, css:`url('data:image/svg+xml,${encodeURIComponent(skyClouds())}') center / cover no-repeat, linear-gradient(#3FA6EA, #BFE6FF)` },
   { id:'sea',   name:'Море',         at:330, css:'radial-gradient(circle at 30% 70%, rgba(255,255,255,.22) 0 5px, transparent 6px) 0 0 / 70px 80px, radial-gradient(circle at 70% 30%, rgba(255,255,255,.16) 0 3px, transparent 4px) 0 0 / 50px 60px, linear-gradient(#1FA2B8, #0B3D5C)' },
   { id:'code',  name:'Код',          at:480, css:'linear-gradient(rgba(61,220,132,.09) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(61,220,132,.09) 1px, transparent 1px) 0 0 / 24px 24px, #10131F' },
   { id:'space', name:'Космос',       at:650, css:'radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1.6px) 0 0 / 47px 53px, radial-gradient(circle, rgba(255,255,255,.55) 1px, transparent 1.6px) 13px 21px / 71px 61px, radial-gradient(circle at 30% 30%, #3A2A6E, #120C2E)' },
