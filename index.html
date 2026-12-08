@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Круть-верть · Інформатика в 131-й</title>
+<link href="fonts/fonts.css" rel="stylesheet">   <!-- локальні шрифти: гра працює без інтернету -->
+<link rel="manifest" href="manifest.webmanifest">   <!-- гру можна встановити як програму -->
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#16A3A0">
+<script src="/lock.js"></script>   <!-- замок «лише на уроці» з каталогу; у грі з архіву його немає, і вона відкривається як завжди -->
+<script src="/account.js"></script>   <!-- спільний акаунт учня з каталогу; без нього гра питає ім'я, як раніше -->
+<script src="/fullscreen.js"></script>   <!-- у встановленій програмі перший клік розгортає гру на весь екран -->
+<style>
+  :root{
+    --bg:#F6F5FB; --ink:#1B1B3A; --ink-soft:#514F72; --surface:#FFFFFF; --line:#E4E1F5;
+    --purple:#6C5CE7; --purple-dark:#5340c9; --teal:#16A3A0; --teal-dark:#0E7C7A; --coral:#FF6B4A;
+    --yellow:#FFC93C; --pink:#FF5D9E; --blue:#2D9CDB; --green:#3DBE6B;
+    --radius-s:10px; --radius-m:16px; --radius-l:26px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'Nunito Sans',sans-serif; line-height:1.6; -webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; margin:0; color:var(--ink);}
+  button{font:inherit;}
+  [hidden]{display:none !important;}
+  .container{max-width:980px; margin:0 auto; padding:0 16px;}
+  .container.wide{max-width:1180px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{position:sticky; top:0; z-index:10; background:rgba(246,245,251,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--line);}
+  .topbar-inner{max-width:980px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px;}
+  .back-link{font-family:'Baloo 2',sans-serif; font-weight:600; font-size:14px; color:var(--teal-dark); text-decoration:none; white-space:nowrap;}
+  .back-link:hover{text-decoration:underline;}
+  .game-title{font-family:'Baloo 2',sans-serif; font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .top-btn{margin-left:auto; font-family:'Baloo 2',sans-serif; font-weight:700; font-size:14px; border:1.5px solid var(--teal); background:var(--surface); color:var(--teal-dark); border-radius:999px; padding:4px 14px; cursor:pointer; white-space:nowrap; text-decoration:none;}
+  .top-btn + .top-btn{margin-left:0;}
+  .top-btn:hover{background:#E3F7F6;}
+  .fs-btn{margin-left:0; align-self:stretch; display:flex; align-items:center; padding:0 9px;}
+  .fs-btn svg{width:20px; height:20px;}
+  .fs-btn[hidden], .fs-btn .fs-off, .fs-btn.full .fs-on{display:none;}
+  .fs-btn.full .fs-off{display:block;}
+  @media (max-width:700px){ .game-title{display:none;} .top-btn .long{display:none;} .top-btn{padding:4px 11px;} .fs-btn{padding:0 8px;} }
+
+  main{padding:16px 0 40px;}
+
+  /* ---------- Кнопки й панелі ---------- */
+  .panel{background:var(--surface); border:1.5px solid var(--line); border-radius:var(--radius-l); padding:20px; margin-top:16px;}
+  .btn{font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px; border:none; border-radius:999px; padding:10px 20px; cursor:pointer;}
+  .btn-primary{background:var(--teal); color:#fff;}
+  .btn-primary:hover{background:var(--teal-dark);}
+  .btn-big{font-size:19px; padding:12px 30px; box-shadow:0 4px 0 var(--teal-dark);}
+  .btn-big:active{transform:translateY(2px); box-shadow:0 2px 0 var(--teal-dark);}
+  .btn-ghost{background:var(--bg); color:var(--ink); border:1.5px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--teal);}
+  .btn-small{font-size:13.5px; padding:7px 14px;}
+  .toast{position:fixed; left:50%; bottom:24px; z-index:40; transform:translate(-50%, 20px); opacity:0; pointer-events:none; max-width:calc(100% - 32px); text-align:center;
+    background:var(--ink); color:#fff; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:600; font-size:15px; padding:8px 18px; border-radius:999px;
+    box-shadow:0 8px 20px rgba(27,27,58,.25); transition:opacity .2s ease, transform .2s ease;}
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+  .confetti{position:fixed; top:-20px; width:10px; height:16px; border-radius:3px; z-index:30; pointer-events:none; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);}}
+  @keyframes beat{50%{transform:scale(1.3);}}
+  .teacher-note{margin-top:10px; text-align:center; font-size:12.5px; color:var(--ink-soft); opacity:.8;}
+  .teacher-note:empty{display:none;}
+  .nico{width:1em; height:1em; vertical-align:-.15em;}
+
+  /* ---------- Вибір рівня ---------- */
+  .intro{display:flex; align-items:center; gap:20px;}
+  .intro .art{width:130px; flex-shrink:0;}
+  .intro h1{font-size:28px; line-height:1.15;}
+  .intro p{margin:4px 0 0; font-size:17px;}
+  @media (max-width:520px){ .intro{flex-direction:column; text-align:center; gap:8px;} .intro .art{width:104px;} }
+  .levels-title{font-size:17px; margin:18px 0 10px;}
+  .levels{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;}
+  @media (max-width:640px){ .levels{grid-template-columns:1fr;} }
+  .level{display:flex; flex-direction:column; align-items:center; gap:2px; border:1.5px solid var(--line); background:var(--surface); border-radius:var(--radius-m); padding:14px 10px 12px; cursor:pointer; text-align:center; transition:all .15s ease;}
+  .level:hover{border-color:var(--teal); transform:translateY(-2px); box-shadow:0 6px 16px rgba(27,27,58,.08);}
+  .level .lv-ico{font-size:30px; line-height:1;}
+  .level .lv-name{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:800; font-size:21px; line-height:1.2;}
+  .level .lv-theme{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:15px; line-height:1.25; color:var(--teal-dark);}
+  .level .lv-info{font-size:13px; font-weight:600; color:var(--ink-soft);}
+  .level .lv-best{margin-top:6px; font-size:13px; font-weight:700; color:var(--ink-soft); background:var(--bg); border-radius:999px; padding:1px 12px;}
+  .level .lv-best.got{background:#FFF4D6; color:#8A6200;}
+  .lv-cards{display:flex; gap:4px; margin:6px 0 4px;}
+  .lv-cards span{width:28px; height:35px; border-radius:5px; display:flex; align-items:center; justify-content:center; background:#EAF6FF; border:1.5px solid #C8E4F6; overflow:hidden;
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:8px; line-height:1; color:var(--ink);}
+  .lv-cards span.w{background:#FFF8E1; border-color:#F3DFA0;}
+  .lv-cards svg{width:24px; height:24px;}
+
+  /* Колекція на стартовому екрані */
+  .col-strip{display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; margin-top:20px; padding-top:16px; border-top:1.5px dashed var(--line);}
+  .col-strip h3{font-size:17px;}
+  .col-thumbs{display:flex; gap:4px; flex-wrap:wrap;}
+  .col-thumbs svg{width:34px; height:34px;}
+  .col-strip .btn{margin-left:auto;}
+
+  /* ---------- Гра ---------- */
+  .hud{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; margin:0 auto 10px;}
+  .chip{display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:999px; padding:3px 14px; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:800; font-size:19px; line-height:1.4; white-space:nowrap;}
+  .chip small{font-size:14px; font-weight:700; color:var(--ink-soft);}
+  .chip.bump{animation:beat .4s ease;}
+  .chip.stars{color:var(--yellow); text-shadow:0 1px 0 #E0A800; letter-spacing:1px;}
+  .chip.stars i{font-style:normal; color:var(--line); text-shadow:none;}
+  .round-btn{width:38px; height:38px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink-soft); font-size:16px; font-weight:800; line-height:1; cursor:pointer; padding:0;}
+  .round-btn:hover{border-color:var(--teal); color:var(--teal-dark);}
+  .round-btn.exit:hover{border-color:var(--coral); color:var(--coral);}
+
+  /* Стіл і картки. Розмір картки (--cw) і кількість стовпців (--cols) рахує fit() під вікно */
+  .table{position:relative; margin:0 auto; width:max-content; max-width:100%; border-radius:var(--radius-l); padding:var(--pad, 18px); box-shadow:0 0 0 1.5px var(--line) inset;}
+  .board{display:flex; flex-wrap:wrap; justify-content:center; gap:var(--gap, 14px); width:calc(var(--cols, 4) * var(--cw, 110px) + (var(--cols, 4) - 1) * var(--gap, 14px));}
+  .mcard{position:relative; width:var(--cw, 110px); aspect-ratio:4 / 5; padding:0; border:none; background:none; cursor:pointer; perspective:900px; -webkit-tap-highlight-color:transparent;}
+  .mcard .inner{position:absolute; inset:0; transition:transform .38s cubic-bezier(.4,.2,.2,1); transform-style:preserve-3d;}
+  .mcard.up .inner{transform:rotateY(180deg) scale(1);}   /* ті самі функції, що в .gone: зникаючи, картка лишається лицем догори */
+  .mcard:not(.up):hover .inner{transform:translateY(-4px);}
+  .mcard .face{position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; border-radius:calc(var(--cw, 110px) * .1); overflow:hidden;
+    box-shadow:0 4px 0 rgba(27,27,58,.22), 0 8px 16px rgba(27,27,58,.16);}
+  .mcard .back svg{display:block; width:100%; height:100%;}
+  .mcard .front{transform:rotateY(180deg); display:flex; align-items:center; justify-content:center; border:3px solid #fff;}
+  .mcard .front.pic{background:#EAF6FF;}
+  .mcard .front.pic svg{width:80%; height:80%;}
+  .mcard .front.word{background:#FFF8E1; padding:8%; text-align:center; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:800; line-height:1.08; color:var(--ink); -webkit-hyphens:manual; hyphens:manual;}
+  .mcard:focus{outline:none;}
+  .mcard:focus-visible .face{box-shadow:0 0 0 4px var(--purple), 0 8px 16px rgba(27,27,58,.16);}
+  .mcard.match .front{box-shadow:0 0 0 5px var(--green), 0 0 22px 6px rgba(61,190,107,.6);}
+  .mcard.miss .front{animation:nope .45s ease;}
+  @keyframes nope{20%,60%{transform:rotateY(180deg) translateX(-5px);} 40%,80%{transform:rotateY(180deg) translateX(5px);}}
+  .mcard.gone{pointer-events:none; cursor:default;}
+  .mcard.gone .inner{transition:transform .45s ease, opacity .45s ease; transform:rotateY(180deg) scale(.15); opacity:0;}
+  .mcard.peek .inner{transition-duration:.25s;}
+
+  /* Віконце знахідки: предмет, назва й опис */
+  .find-win{max-width:520px; padding:22px 24px 20px;}
+  .find-card{display:flex; gap:18px; align-items:center; text-align:left;}
+  .find-pic{flex-shrink:0; width:150px; height:150px; border-radius:22px; background:#EAF6FF; border:3px solid #C8E4F6; display:flex; align-items:center; justify-content:center; animation:pop-in .4s ease;}
+  .find-pic svg{width:122px; height:122px;}
+  @keyframes pop-in{from{opacity:0; transform:scale(.6) rotate(-8deg);}}
+  .find-card h2{font-size:30px; line-height:1.12;}
+  .find-card p{margin:6px 0 0; font-size:16.5px; line-height:1.5;}
+  .find-tags{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px;}
+  .tag{font-family:'Baloo 2',sans-serif; font-weight:800; font-size:14px; border-radius:999px; padding:1px 12px;}
+  .tag.new{color:#fff; background:var(--coral);}
+  .tag.pts{color:#8A6200; background:#FFF4D6;}
+  .tag.streak{color:#C2410C; background:#FFEDE8;}
+  .tag.cnt{color:var(--ink-soft); background:var(--bg);}
+  .find-win .res-btns{margin:14px 0 0;}
+  @media (max-width:520px){ .find-card{flex-direction:column; text-align:center;} .find-pic{width:120px; height:120px;} .find-pic svg{width:96px; height:96px;} }
+
+  /* ---------- Майстерня: сорочка карток і стіл ---------- */
+  .garage{display:grid; grid-template-columns:170px 1fr; gap:10px 20px; margin-top:20px; padding-top:16px; border-top:1.5px dashed var(--line);}
+  @media (max-width:640px){ .garage{grid-template-columns:1fr;} .g-prev{margin:0 auto;} }
+  .garage-head{grid-column:1 / -1; display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap;}
+  .garage-head h3{font-size:17px;}
+  .bank{display:inline-flex; align-items:center; gap:5px; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:800; font-size:16px; color:#8A6200; background:#FFF4D6; border-radius:999px; padding:0 12px;}
+  .bank svg{width:20px; height:20px;}
+  .next-goal{font-size:13.5px; font-weight:600; color:var(--ink-soft);}
+  .g-prev{grid-row:span 2; width:170px; height:112px; border-radius:var(--radius-m); display:flex; align-items:center; justify-content:center; gap:7px; box-shadow:0 0 0 1.5px var(--line) inset;}
+  .g-prev .mcard{--cw:44px; cursor:default;}
+  .g-prev .front.word{font-size:9.5px;}
+  .g-row h4{font-size:14px; color:var(--ink-soft); margin:0 0 6px;}
+  .picks{display:flex; flex-wrap:wrap; gap:8px;}
+  .pick{display:flex; flex-direction:column; align-items:center; gap:3px; min-width:78px; border:1.5px solid var(--line); background:var(--surface); border-radius:var(--radius-m); padding:7px 8px 5px; cursor:pointer;
+    font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:13px; line-height:1.2; color:var(--ink); transition:all .15s ease;}
+  .pick:hover:not(:disabled){border-color:var(--teal); transform:translateY(-2px);}
+  .pick.on{background:#E3F7F6; border-color:var(--teal); box-shadow:0 0 0 2px var(--teal);}
+  .pick:disabled{cursor:not-allowed; color:var(--ink-soft);}
+  .pick:disabled .thumb{filter:grayscale(1) opacity(.4);}
+  .pick small{font-size:11.5px; color:#8A6200;}
+  .thumb{display:block; border-radius:6px; overflow:hidden;}
+  .thumb.back{width:30px; height:38px;}
+  .thumb.back svg{display:block; width:100%; height:100%;}
+  .thumb.table{width:62px; height:38px; box-shadow:0 0 0 1px rgba(27,27,58,.12) inset;}
+  .unlock{border:2px dashed var(--yellow); border-radius:var(--radius-m); padding:10px 12px 12px; margin:12px auto 0; max-width:460px;}
+  .unlock b{font-family:'Baloo 2','Nunito Sans',sans-serif; font-size:17px;}
+  .unlock-list{display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; margin-top:8px;}
+  .unlock-item{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700;}
+
+  /* ---------- Наліпки ---------- */
+  .stickers-box{margin-top:20px; padding-top:16px; border-top:1.5px dashed var(--line);}
+  .stickers-box h4{font-size:14px; color:var(--ink-soft); margin:12px 0 0;}
+  .stickers{display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; margin-top:8px;}
+  .sticker{display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; cursor:pointer; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:12.5px; line-height:1.15;}
+  .sticker .st-ico{width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:27px;
+    background:radial-gradient(circle at 35% 30%, #FFFFFF, #FFF1C2); border:3px solid #FFC93C; box-shadow:0 3px 0 #E0A800;}
+  .sticker.no{color:var(--ink-soft); font-weight:600;}
+  .sticker.no .st-ico{background:var(--bg); border:2px dashed var(--line); box-shadow:none;}
+  .sticker.no .st-ico span{filter:grayscale(1); opacity:.3;}
+  .unlock .sticker{width:92px;}
+
+  /* ---------- Гравці ---------- */
+  .player-btn{margin-left:auto; display:inline-flex; align-items:center; gap:6px; max-width:200px; overflow:hidden;}
+  .player-btn + .top-btn{margin-left:0;}
+  .col-btn{margin-left:auto;}
+  .player-btn .long{overflow:hidden; text-overflow:ellipsis;}
+  .pb-av{display:block; flex-shrink:0; width:16px; height:20px; border-radius:3px; overflow:hidden;}
+  .pb-av svg{display:block; width:100%; height:100%;}
+  .overlay{position:fixed; inset:0; z-index:20; background:rgba(27,27,58,.45); display:none; align-items:center; justify-content:center; padding:16px;}
+  .overlay.show{display:flex;}
+  .win{background:var(--surface); border-radius:var(--radius-l); padding:26px 24px; max-width:470px; width:100%; text-align:center; box-shadow:0 20px 50px rgba(27,27,58,.25); max-height:90vh; overflow:auto;}
+  .win h2{font-size:26px; margin-bottom:2px;}
+  .win .sub{color:var(--ink-soft); font-size:14.5px; margin:0;}
+  .win .big{font-size:56px; line-height:1; margin-bottom:6px;}
+  .win.prof{position:relative;}
+  .win.prof h2{font-size:22px; padding:0 36px;}
+  .prof-close{position:absolute; top:14px; right:14px; z-index:1; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink-soft); font-size:16px; font-weight:700; line-height:1; cursor:pointer;}
+  .prof-close:hover{border-color:var(--coral); color:var(--coral);}
+  .name-form{display:flex; gap:8px; margin:14px 0 6px;}
+  .name-form input{flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border:1.5px solid var(--line); border-radius:999px; outline:none; color:var(--ink);}
+  .name-form input:focus{border-color:var(--teal);}
+  .known{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:14px 0 4px;}
+  .chip-btn{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:600; font-size:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:5px 14px; cursor:pointer;}
+  .chip-btn:hover{border-color:var(--teal);}
+  .note-small{font-size:13px; color:var(--ink-soft); margin:6px 0 0;}
+  .note-small:empty{display:none;}
+  .players{display:flex; flex-direction:column; gap:6px; margin-top:12px; text-align:left;}
+  .pl-row{display:flex; align-items:center; gap:10px; border:1.5px solid var(--line); border-radius:var(--radius-m); padding:6px 8px 6px 12px; background:var(--surface);}
+  .pl-row.me{border-color:var(--teal); background:#F2FBF7;}
+  .pl-row .pb-av{width:26px; height:32px; border-radius:5px;}
+  .pl-name{flex:1; min-width:0; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .pl-name small{display:block; font-family:'Nunito Sans',sans-serif; font-weight:600; font-size:12px; color:var(--ink-soft);}
+  .pl-you{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:13px; color:var(--teal-dark); padding:0 6px;}
+  .pl-del{width:30px; height:30px; border-radius:50%; border:none; background:none; color:var(--ink-soft); font-size:15px; cursor:pointer;}
+  .pl-del:hover{background:#FFEFE9; color:#C2410C;}
+
+  /* ---------- Колекція ---------- */
+  .win.col-win{max-width:760px; padding:18px 20px 22px; text-align:left;}
+  .col-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .col-head h2{font-size:24px; margin:0;}
+  .col-head .next-goal{flex:1;}
+  .col-level{margin-top:14px;}
+  .col-level h4{font-size:15px; color:var(--ink-soft); margin-bottom:6px;}
+  .col-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(98px, 1fr)); gap:8px;}
+  .citem{display:flex; flex-direction:column; align-items:center; gap:2px; border:1.5px solid var(--line); background:var(--surface); border-radius:var(--radius-m); padding:8px 4px 6px; cursor:pointer;
+    font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:13.5px; line-height:1.15; color:var(--ink); text-align:center; min-height:104px; transition:all .15s ease; position:relative;}
+  .citem:hover{border-color:var(--teal); transform:translateY(-2px);}
+  .citem svg{width:56px; height:56px; flex-shrink:0;}
+  .citem.open{background:var(--bg); border-style:dashed; color:var(--ink-soft);}
+  .citem.open svg{filter:brightness(0); opacity:.12;}
+  .citem.locked{background:var(--bg); border-style:dashed; color:var(--ink-soft); cursor:default;}
+  .citem.locked:hover{transform:none; border-color:var(--line);}
+  .citem .lock{font-size:26px; line-height:56px; height:56px; opacity:.5;}
+  .citem small{font-family:'Nunito Sans',sans-serif; font-size:11.5px; font-weight:700; color:#8A6200;}
+  .citem .cnt{position:absolute; top:4px; right:6px; font-family:'Nunito Sans',sans-serif; font-size:11px; font-weight:800; color:var(--ink-soft);}
+  .detail{display:flex; gap:18px; align-items:center; margin-top:14px;}
+  .detail svg{width:150px; height:150px; flex-shrink:0;}
+  .detail h3{font-size:30px; line-height:1.15;}
+  .detail p{margin:6px 0 0; font-size:16px;}
+  .detail .meta{font-size:13px; color:var(--ink-soft);}
+  .detail-btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  @media (max-width:520px){ .detail{flex-direction:column; text-align:center;} .detail-btns{justify-content:center;} }
+
+  /* ---------- Результат ---------- */
+  .result{text-align:center; max-width:560px; margin-left:auto; margin-right:auto;}
+  .res-emoji{font-size:54px; line-height:1;}
+  .result h2{font-size:30px; margin:4px 0 2px;}
+  .res-stars{font-size:44px; line-height:1.1; letter-spacing:4px; color:var(--yellow); text-shadow:0 2px 0 #E0A800;}
+  .res-stars i{font-style:normal; color:var(--line); text-shadow:none;}
+  .gain{display:inline-flex; align-items:center; gap:6px; font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:800; font-size:24px; color:#8A6200; background:#FFF4D6; border-radius:999px; padding:2px 18px; margin:8px 0 4px;}
+  .gain svg{width:28px; height:28px;}
+  .res-record{font-family:'Baloo 2','Nunito Sans',sans-serif; font-weight:700; font-size:16px; color:#16803C;}
+  .res-found{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px auto 0;}
+  .res-found .citem{width:96px; cursor:default;}
+  .res-found .citem:hover{transform:none; border-color:var(--line);}
+  .res-found .new-tag{position:absolute; top:-8px; right:-6px; font-family:'Baloo 2',sans-serif; font-weight:800; font-size:11.5px; color:#fff; background:var(--coral); border-radius:999px; padding:0 8px;}
+  .res-list{list-style:none; padding:0; margin:12px auto 18px; display:grid; gap:4px; font-size:15px; max-width:380px; text-align:left;}
+  .res-list li{display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:3px 2px;}
+  .res-list b{font-family:'Baloo 2','Nunito Sans',sans-serif; font-size:17px;}
+  .res-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; align-items:center; margin:12px 0 6px;}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-inner">
+  <a class="back-link" href="https://cyrilreyda.github.io/">← Всі ігри</a>
+  <span class="game-title">Круть-верть</span>
+  <button class="top-btn col-btn" id="colBtn" type="button" title="Колекція зібраних предметів">🎒<span class="long"> Колекція</span></button>
+  <a class="top-btn" href="guide/index.html" title="Інструкція для учнів і вчителів">❓<span class="long"> Як грати</span></a>
+  <button class="top-btn player-btn" id="playerBtn" type="button" title="Гравці на цьому комп'ютері"><span class="pb-av" id="playerAv"></span><span class="long" id="playerName">Гравець</span></button>
+  <button class="top-btn fs-btn" id="fsBtn" type="button" title="На весь екран (F11)" aria-label="На весь екран (F11)" hidden>
+    <svg class="fs-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 10.5L20 4M14 4h6v6M10.5 13.5L4 20M4 14v6h6"/></svg>
+    <svg class="fs-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M5 14h5v5"/></svg>
+  </button>
+</div></div>
+
+<main class="container" id="main">
+
+  <!-- Вибір рівня -->
+  <section class="panel" id="setup">
+    <div class="intro">
+      <svg class="art" viewBox="0 0 130 100" aria-hidden="true">
+        <rect width="130" height="100" rx="14" fill="#E9C79A"/>
+        <g transform="rotate(-8 30 52)"><rect x="12" y="26" width="36" height="46" rx="6" fill="#16A3A0" stroke="#fff" stroke-width="2.5"/>
+          <circle cx="30" cy="49" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><text x="30" y="54.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="15" fill="#fff">?</text></g>
+        <rect x="47" y="20" width="36" height="46" rx="6" fill="#EAF6FF" stroke="#fff" stroke-width="2.5"/>
+        <g transform="translate(51 27) scale(.58)"><use href="#w-mouse" width="48" height="48"/></g>
+        <g transform="rotate(8 100 52)"><rect x="82" y="26" width="36" height="46" rx="6" fill="#FFF8E1" stroke="#fff" stroke-width="2.5"/>
+          <text x="100" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="10" fill="#1B1B3A">миша</text></g>
+        <path d="M58 80q7 8 14 0" fill="none" stroke="#3DBE6B" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M64 77l4 5 8-10" fill="none" stroke="#3DBE6B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Круть-верть</h1>
+        <p>Перевертай по дві картки й запам'ятовуй, де що лежить. Знайди пару — і картки зникнуть, а предмет потрапить у твою колекцію. Що менше ходів, то більше зірок!</p>
+      </div>
+    </div>
+    <h3 class="levels-title">Обери рівень — і гра почнеться</h3>
+    <div class="levels" id="levels"></div>
+    <div class="col-strip">
+      <h3>🎒 Колекція</h3><span class="next-goal" id="colStripN"></span>
+      <span class="col-thumbs" id="colThumbs"></span>
+      <button class="btn btn-ghost btn-small" id="colOpen" type="button">Переглянути</button>
+    </div>
+    <div class="garage" id="garage">
+      <div class="garage-head"><h3>Майстерня</h3><span class="bank" id="bank" title="Скарбничка: нейрончики з усіх ігор"></span><span class="next-goal" id="nextGoal"></span></div>
+      <div class="g-prev" id="gPrev"></div>
+      <div class="g-row"><h4>Сорочка карток</h4><div class="picks" id="backPicks"></div></div>
+      <div class="g-row"><h4>Стіл</h4><div class="picks" id="tablePicks"></div></div>
+    </div>
+    <div class="stickers-box">
+      <div class="garage-head"><h3>Наліпки</h3><span class="next-goal" id="stickerCount"></span></div>
+      <h4>За рівні</h4><div class="stickers" id="stickersLevel"></div>
+      <h4>За гру</h4><div class="stickers" id="stickersGame"></div>
+    </div>
+    <div class="teacher-note"></div>
+  </section>
+
+  <!-- Гра -->
+  <section id="game" hidden>
+    <div class="hud" id="hud">
+      <span class="chip" id="pairsChip" title="Скільки пар знайдено">🎒 <span id="pairs">0</span><small id="pairsOf">з 6</small></span>
+      <span class="chip" id="movesChip" title="Хід — це дві перевернуті картки">🔄 <span id="moves">0</span><small>ходів</small></span>
+      <span class="chip stars" id="starsChip" title="Стільки зірок, якщо далі не помилятися"></span>
+      <span class="chip" title="Час гри">⏱ <span id="time">0:00</span></span>
+      <button class="round-btn exit" id="exitBtn" type="button" title="Вийти до вибору рівня">✕</button>
+    </div>
+    <div class="table" id="table"><div class="board" id="board"></div></div>
+    <div class="teacher-note"></div>
+  </section>
+
+  <!-- Результат -->
+  <section class="panel result" id="result" hidden>
+    <div class="res-emoji" id="resEmoji">🎉</div>
+    <h2 id="resTitle">Усі пари знайдено!</h2>
+    <div class="res-stars" id="resStars"></div>
+    <div class="gain" id="resScore"></div>
+    <div class="res-record" id="resRecord"></div>
+    <div class="res-btns">
+      <button class="btn btn-primary btn-big" id="againBtn" type="button">🔁 Ще раз</button>
+      <button class="btn btn-ghost" id="levelsBtn" type="button">Обрати рівень</button>
+    </div>
+    <div class="res-found" id="resFound"></div>
+    <div id="resUnlock"></div>
+    <ul class="res-list" id="resList"></ul>
+    <div class="teacher-note"></div>
+  </section>
+</main>
+
+<!-- Знайдена пара: малюнок, назва й опис предмета -->
+<div class="overlay" id="findOverlay">
+  <div class="win find-win" role="dialog" aria-labelledby="findName">
+    <div class="find-card">
+      <div class="find-pic" id="findPic"></div>
+      <div><h2 id="findName"></h2><p id="findDesc"></p></div>
+    </div>
+    <div class="find-tags" id="findTags"></div>
+    <div class="res-btns"><button class="btn btn-primary btn-big" id="findNext" type="button">Далі ▶</button></div>
+  </div>
+</div>
+
+<!-- Вибір гравця -->
+<div class="overlay" id="nameOverlay">
+  <div class="win" role="dialog" aria-labelledby="nameTitle">
+    <div class="big">👋</div>
+    <h2 id="nameTitle">Привіт! Як тебе звати?</h2>
+    <p class="sub">Під цим ім'ям на цьому комп'ютері збережуться твої нейрончики й колекція.</p>
+    <div class="known" id="knownPlayers"></div>
+    <form class="name-form" id="nameForm">
+      <input id="nameInput" maxlength="24" placeholder="Ім'я та прізвище" autocomplete="off">
+      <button class="btn btn-primary" type="submit">Почати</button>
+    </form>
+    <p class="note-small" id="nameErr"></p>
+    <button class="btn btn-ghost btn-small" id="nameCancel" type="button" hidden>Скасувати</button>
+  </div>
+</div>
+
+<!-- Гравці на цьому комп'ютері -->
+<div class="overlay" id="profileOverlay">
+  <div class="win prof" role="dialog" aria-labelledby="profTitle">
+    <button class="prof-close" id="profClose" type="button" title="Закрити вікно" aria-label="Закрити вікно">✕</button>
+    <h2 id="profTitle">Гравці на цьому комп'ютері</h2>
+    <div class="players" id="playerList"></div>
+    <form class="name-form" id="addForm">
+      <input id="addInput" maxlength="24" placeholder="Ім'я нового гравця" autocomplete="off">
+      <button class="btn btn-primary" type="submit">＋ Додати</button>
+    </form>
+    <p class="note-small" id="addErr"></p>
+  </div>
+</div>
+
+<!-- Колекція -->
+<div class="overlay" id="colOverlay">
+  <div class="win col-win" role="dialog" aria-labelledby="colTitle">
+    <div class="col-head">
+      <h2 id="colTitle">🎒 Колекція</h2><span class="next-goal" id="colCount"></span>
+      <button class="round-btn" id="colClose" type="button" title="Закрити">✕</button>
+    </div>
+    <div id="colList"><div id="colBody"></div></div>
+    <div id="colDetail" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Малюнки предметів: <symbol id="w-…"> з viewBox 48×48, підключаються через <use href="#w-…">.
+     Більшість — ті самі, що в «Цеглинках слів», щоб у двох іграх предмет виглядав однаково -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- ===== З «Цеглинок слів» ===== -->
+    <symbol id="w-computer" viewBox="0 0 48 48">
+      <rect x="2" y="6" width="30" height="22" rx="2.5" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="5" y="9" width="24" height="16" rx="1" fill="#2D9CDB"/>
+      <path d="M8 13h12M8 17h16M8 21h9" stroke="#BDE6FF" stroke-width="2" stroke-linecap="round"/>
+      <path d="M14 28h6l1.5 5h-9z" fill="#6E6C8A"/>
+      <rect x="34" y="6" width="12" height="30" rx="2" fill="#E4E1F5" stroke="#514F72" stroke-width="2"/>
+      <path d="M37 11h6M37 15h6" stroke="#514F72" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="40" cy="29" r="2.2" fill="#3DBE6B"/>
+      <rect x="3" y="37" width="28" height="7" rx="2" fill="#E4E1F5" stroke="#514F72" stroke-width="2"/>
+      <path d="M6.5 40.5h21" stroke="#514F72" stroke-width="2.4" stroke-dasharray="2.4 1.4"/>
+      <rect x="35" y="38" width="7" height="8" rx="3.5" fill="#fff" stroke="#514F72" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="w-monitor" viewBox="0 0 48 48">
+      <path d="M20 33l-2.5 8h13L28 33" fill="#6E6C8A" stroke="#1B1B3A" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="13" y="40" width="22" height="4.5" rx="2.2" fill="#514F72"/>
+      <rect x="3" y="5" width="42" height="29" rx="3" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="6.5" y="8.5" width="35" height="22" rx="1.5" fill="#2D9CDB"/>
+      <path d="M8 29l10-10 6.5 6.5 4.5-4.5 11 8z" fill="#7FD3F7"/>
+      <circle cx="33" cy="15" r="3.2" fill="#FFC93C"/>
+    </symbol>
+    <symbol id="w-keyboard" viewBox="0 0 48 48">
+      <rect x="2" y="12" width="44" height="25" rx="4" fill="#514F72" stroke="#1B1B3A" stroke-width="2"/>
+      <path d="M6 18h36M6 24h36" stroke="#F6F5FB" stroke-width="3.6" stroke-dasharray="3.6 1.4"/>
+      <path d="M6 30.5h6M36 30.5h6" stroke="#F6F5FB" stroke-width="3.6"/>
+      <path d="M15.5 30.5h17" stroke="#FFC93C" stroke-width="3.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-mouse" viewBox="0 0 48 48">
+      <path d="M24 8.5c0-3.5 3-5.5 7-5.5" fill="none" stroke="#514F72" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="12" y="8" width="24" height="37" rx="12" fill="#fff" stroke="#1B1B3A" stroke-width="2.2"/>
+      <path d="M23 9.3A11 11 0 0 0 13.1 20.5H23z" fill="#D9F3F2"/>
+      <path d="M12.5 21h23M24 8.5V21" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="22" y="12" width="4" height="6.5" rx="2" fill="#16A3A0"/>
+    </symbol>
+    <symbol id="w-printer" viewBox="0 0 48 48">
+      <rect x="13" y="4" width="22" height="14" fill="#fff" stroke="#6E6C8A" stroke-width="2"/>
+      <rect x="4" y="16" width="40" height="18" rx="4" fill="#C9C7D9" stroke="#514F72" stroke-width="2"/>
+      <circle cx="37.5" cy="22" r="2" fill="#3DBE6B"/>
+      <rect x="11" y="28" width="26" height="16" fill="#fff" stroke="#6E6C8A" stroke-width="2"/>
+      <path d="M15 33h18M15 38h12" stroke="#2D9CDB" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-headphones" viewBox="0 0 48 48">
+      <path d="M8 29v-7a16 16 0 0 1 32 0v7" fill="none" stroke="#514F72" stroke-width="4" stroke-linecap="round"/>
+      <rect x="4" y="25" width="11" height="18" rx="4.5" fill="#FF6B4A" stroke="#C9452A" stroke-width="2"/>
+      <rect x="33" y="25" width="11" height="18" rx="4.5" fill="#FF6B4A" stroke="#C9452A" stroke-width="2"/>
+      <path d="M8 29v9M40 29v9" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+    </symbol>
+    <symbol id="w-speakers" viewBox="0 0 48 48">
+      <g>
+        <rect x="3" y="7" width="18" height="36" rx="3" fill="#514F72" stroke="#1B1B3A" stroke-width="2"/>
+        <circle cx="12" cy="15" r="3.5" fill="#C9C7D9"/>
+        <circle cx="12" cy="31" r="6.5" fill="#C9C7D9" stroke="#1B1B3A" stroke-width="1.5"/><circle cx="12" cy="31" r="2.5" fill="#1B1B3A"/>
+      </g>
+      <g transform="translate(24 0)">
+        <rect x="3" y="7" width="18" height="36" rx="3" fill="#514F72" stroke="#1B1B3A" stroke-width="2"/>
+        <circle cx="12" cy="15" r="3.5" fill="#C9C7D9"/>
+        <circle cx="12" cy="31" r="6.5" fill="#C9C7D9" stroke="#1B1B3A" stroke-width="1.5"/><circle cx="12" cy="31" r="2.5" fill="#1B1B3A"/>
+      </g>
+    </symbol>
+    <symbol id="w-tablet" viewBox="0 0 48 48">
+      <rect x="7" y="3" width="34" height="42" rx="4" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="10.5" y="7" width="27" height="32" rx="1.5" fill="#BDE6FF"/>
+      <path d="M15.5 12h1M23.5 12h1M31.5 12h1" stroke="#6C5CE7" stroke-width="5" stroke-linecap="round"/>
+      <path d="M15.5 20h1M23.5 20h1M31.5 20h1" stroke="#FF6B4A" stroke-width="5" stroke-linecap="round"/>
+      <path d="M15.5 28h1M23.5 28h1" stroke="#16A3A0" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="24" cy="42" r="1.6" fill="#C9C7D9"/>
+    </symbol>
+    <symbol id="w-sysunit" viewBox="0 0 48 48">
+      <rect x="12" y="3" width="24" height="42" rx="3" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="16" y="8" width="16" height="4" rx="1" fill="#6E6C8A"/>
+      <rect x="16" y="14.5" width="16" height="4" rx="1" fill="#6E6C8A"/>
+      <circle cx="24" cy="28" r="4.2" fill="none" stroke="#3DBE6B" stroke-width="2.2"/>
+      <path d="M24 22.5v5" stroke="#3DBE6B" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M17 37h14M17 40.5h14" stroke="#514F72" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-phone" viewBox="0 0 48 48">
+      <rect x="13" y="2" width="22" height="44" rx="5" fill="#1B1B3A"/>
+      <rect x="15.5" y="7" width="17" height="33" rx="1.5" fill="#6C5CE7"/>
+      <rect x="20" y="3.6" width="8" height="1.8" rx=".9" fill="#514F72"/>
+      <rect x="18" y="11" width="10" height="5" rx="2.5" fill="#fff"/>
+      <rect x="20" y="19" width="10" height="5" rx="2.5" fill="#FFC93C"/>
+      <rect x="18" y="27" width="8" height="5" rx="2.5" fill="#fff"/>
+      <rect x="21" y="42" width="6" height="1.8" rx=".9" fill="#6E6C8A"/>
+    </symbol>
+    <symbol id="w-laptop" viewBox="0 0 48 48">
+      <rect x="8" y="7" width="32" height="23" rx="2.5" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="11" y="10" width="26" height="17" rx="1" fill="#16A3A0"/>
+      <rect x="14" y="13" width="14" height="9" rx="1" fill="#fff"/><rect x="14" y="13" width="14" height="2.5" fill="#FFC93C"/>
+      <path d="M3 32h42l-3 7H6z" fill="#C9C7D9" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M20 35.5h8" stroke="#514F72" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-mic" viewBox="0 0 48 48">
+      <path d="M11 21a13 13 0 0 0 26 0" fill="none" stroke="#514F72" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M24 34v7M16 43h16" stroke="#514F72" stroke-width="3" stroke-linecap="round"/>
+      <rect x="17" y="3" width="14" height="25" rx="7" fill="#C9C7D9" stroke="#514F72" stroke-width="2"/>
+      <path d="M17.5 10h13M17.5 15h13M17.5 20h13" stroke="#6E6C8A" stroke-width="1.6"/>
+    </symbol>
+    <symbol id="w-webcam" viewBox="0 0 48 48">
+      <path d="M18 33l-4 9h20l-4-9" fill="#6E6C8A" stroke="#1B1B3A" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="24" cy="20" r="15" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <circle cx="24" cy="20" r="8" fill="#2D9CDB" stroke="#1B1B3A" stroke-width="2"/>
+      <circle cx="21.5" cy="17.5" r="2.6" fill="#fff" opacity=".8"/>
+      <circle cx="34" cy="10.5" r="1.9" fill="#FF6B4A"/>
+    </symbol>
+    <symbol id="w-scanner" viewBox="0 0 48 48">
+      <path d="M6 20L10 6h32l2 14" fill="#E4E1F5" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M4 20h40v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#C9C7D9" stroke="#514F72" stroke-width="2"/>
+      <rect x="8" y="23.5" width="32" height="8" rx="1" fill="#BDE6FF"/>
+      <path d="M21 23.5v8" stroke="#3DBE6B" stroke-width="3.2"/>
+      <circle cx="38" cy="36.5" r="1.8" fill="#3DBE6B"/>
+    </symbol>
+    <symbol id="w-flash" viewBox="0 0 48 48">
+      <g transform="rotate(-35 24 24)">
+        <rect x="19" y="3" width="10" height="12" fill="#C9C7D9" stroke="#6E6C8A" stroke-width="2"/>
+        <rect x="21" y="6.5" width="2.5" height="2.5" fill="#6E6C8A"/><rect x="24.5" y="6.5" width="2.5" height="2.5" fill="#6E6C8A"/>
+        <rect x="16.5" y="14" width="15" height="30" rx="3.5" fill="#FF6B4A" stroke="#C9452A" stroke-width="2"/>
+        <circle cx="24" cy="37" r="2.2" fill="#fff"/>
+        <path d="M20 19v12" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+      </g>
+    </symbol>
+    <symbol id="w-pointer" viewBox="0 0 48 48">
+      <path d="M13 4v33l8.5-7.5 5.5 13 6.5-2.8-5.5-12.7H40z" fill="#fff" stroke="#1B1B3A" stroke-width="2.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-icon" viewBox="0 0 48 48">
+      <rect x="10" y="3" width="28" height="28" rx="6" fill="#6C5CE7" stroke="#4B3DBF" stroke-width="2"/>
+      <path d="M14 26l7-8.5 5 5.5 3.5-3.5 4.5 6.5z" fill="#fff"/>
+      <circle cx="29" cy="11.5" r="3" fill="#FFC93C"/>
+      <rect x="7" y="36" width="34" height="8" rx="4" fill="#2D9CDB"/>
+      <path d="M12 40h24" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-file" viewBox="0 0 48 48">
+      <path d="M10 3h19l9 9v33H10z" fill="#fff" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M29 3v9h9" fill="#E4E1F5" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M15 20h18M15 26.5h18M15 33h12" stroke="#2D9CDB" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-folder" viewBox="0 0 48 48">
+      <path d="M4 10a2 2 0 0 1 2-2h12l4 5h20a2 2 0 0 1 2 2v25a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#E0A800" stroke="#B07F00" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="11" y="13" width="22" height="10" fill="#fff" stroke="#C9C7D9" stroke-width="1.5"/>
+      <path d="M4 19h40v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#FFC93C" stroke="#B07F00" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-desktop" viewBox="0 0 48 48">
+      <path d="M20 37h8l2 6.5H18z" fill="#6E6C8A"/>
+      <rect x="3" y="5" width="42" height="32" rx="3" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="2"/>
+      <rect x="7" y="9" width="6" height="6" rx="1.5" fill="#FFC93C"/>
+      <rect x="7" y="18" width="6" height="6" rx="1.5" fill="#fff"/>
+      <rect x="18" y="10" width="22" height="15" rx="1.5" fill="#fff"/><rect x="18" y="10" width="22" height="4" rx="1.5" fill="#6C5CE7"/>
+      <path d="M4 31.5h40v2.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#1B1B3A"/>
+      <circle cx="8.5" cy="33.6" r="1.5" fill="#3DBE6B"/>
+    </symbol>
+    <symbol id="w-info" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="20" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="2.5"/>
+      <circle cx="24" cy="14" r="3.4" fill="#fff"/>
+      <path d="M24 21.5v14" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-message" viewBox="0 0 48 48">
+      <path d="M8 7h32a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z" fill="#3DBE6B" stroke="#23914A" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 16.5h24M12 24h16" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-algorithm" viewBox="0 0 48 48">
+      <path d="M24 10v4M24 23v4M24 37v3" stroke="#514F72" stroke-width="2.2"/>
+      <rect x="14" y="2" width="20" height="8" rx="4" fill="#3DBE6B" stroke="#23914A" stroke-width="1.8"/>
+      <rect x="12" y="14" width="24" height="9" rx="1.5" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="1.8"/>
+      <path d="M24 27l11 5-11 5-11-5z" fill="#FFC93C" stroke="#E0A800" stroke-width="1.8" stroke-linejoin="round"/>
+      <rect x="14" y="40" width="20" height="7" rx="3.5" fill="#FF6B4A" stroke="#C9452A" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="w-command" viewBox="0 0 48 48">
+      <path d="M3 14h8l3 3h6l3-3h22v20H23l-3 3h-6l-3-3H3z" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M11 24h18m-6-6l6 6-6 6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="37" cy="24" r="3" fill="#FFC93C"/>
+    </symbol>
+    <symbol id="w-robot" viewBox="0 0 48 48">
+      <path d="M24 4v5" stroke="#514F72" stroke-width="2.2"/><circle cx="24" cy="4" r="2.6" fill="#FF6B4A"/>
+      <path d="M13 35H6M35 35h7" stroke="#514F72" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="10" y="9" width="28" height="20" rx="5" fill="#C9C7D9" stroke="#514F72" stroke-width="2"/>
+      <circle cx="18" cy="18.5" r="3.6" fill="#2D9CDB"/><circle cx="30" cy="18.5" r="3.6" fill="#2D9CDB"/>
+      <path d="M19 24.5h10" stroke="#514F72" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="13" y="31" width="22" height="14" rx="3" fill="#16A3A0" stroke="#0E7C7A" stroke-width="2"/>
+      <circle cx="24" cy="38" r="2.6" fill="#FFC93C"/>
+    </symbol>
+    <symbol id="w-program" viewBox="0 0 48 48">
+      <rect x="3" y="6" width="42" height="36" rx="3" fill="#1B1B3A"/>
+      <path d="M3 9a3 3 0 0 1 3-3h36a3 3 0 0 1 3 3v4H3z" fill="#514F72"/>
+      <circle cx="8" cy="9.5" r="1.5" fill="#FF6B4A"/><circle cx="12.5" cy="9.5" r="1.5" fill="#FFC93C"/><circle cx="17" cy="9.5" r="1.5" fill="#3DBE6B"/>
+      <path d="M15 21l-6 6 6 6M33 21l6 6-6 6" fill="none" stroke="#3DBE6B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M27 19l-6 16" stroke="#FFC93C" stroke-width="2.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-browser" viewBox="0 0 48 48">
+      <rect x="3" y="6" width="42" height="36" rx="3" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M3 15h42" stroke="#514F72" stroke-width="2"/>
+      <rect x="14" y="8.5" width="27" height="4" rx="2" fill="#E4E1F5"/>
+      <circle cx="8.5" cy="10.5" r="1.7" fill="#FF6B4A"/>
+      <circle cx="24" cy="28.5" r="10" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="2"/>
+      <path d="M14 28.5h20M24 18.5c-5 5-5 15 0 20M24 18.5c5 5 5 15 0 20" fill="none" stroke="#BDE6FF" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="w-website" viewBox="0 0 48 48">
+      <rect x="5" y="3" width="38" height="42" rx="3" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M5 6a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v6H5z" fill="#6C5CE7"/>
+      <path d="M9 7.5h11" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="9" y="16" width="14" height="12" rx="1.5" fill="#FFC93C"/>
+      <path d="M27 18h12M27 23h12M27 28h8M9 34h30M9 39.5h22" stroke="#C9C7D9" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-password" viewBox="0 0 48 48">
+      <path d="M15 21v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#6E6C8A" stroke-width="4.2"/>
+      <rect x="7" y="20" width="34" height="25" rx="4" fill="#FFC93C" stroke="#E0A800" stroke-width="2"/>
+      <circle cx="15.5" cy="32.5" r="2.8" fill="#8A6200"/><circle cx="24" cy="32.5" r="2.8" fill="#8A6200"/><circle cx="32.5" cy="32.5" r="2.8" fill="#8A6200"/>
+    </symbol>
+    <symbol id="w-email" viewBox="0 0 48 48">
+      <rect x="3" y="9" width="38" height="28" rx="3" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M4 11l18 14 18-14" fill="none" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="37" cy="36" r="9" fill="#FF6B4A" stroke="#C9452A" stroke-width="1.8"/>
+      <circle cx="37" cy="36" r="2.6" fill="none" stroke="#fff" stroke-width="1.9"/>
+      <path d="M39.6 34v2.8a1.7 1.7 0 0 0 3.4 0V36a6 6 0 1 0-2.6 5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-cpu" viewBox="0 0 48 48">
+      <path d="M16 3v7M24 3v7M32 3v7M16 38v7M24 38v7M32 38v7M3 16h7M3 24h7M3 32h7M38 16h7M38 24h7M38 32h7" stroke="#E0A800" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="9" y="9" width="30" height="30" rx="3" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="16" y="16" width="16" height="16" rx="2" fill="#C9C7D9"/>
+      <circle cx="13.5" cy="13.5" r="1.6" fill="#FFC93C"/>
+    </symbol>
+    <symbol id="w-ram" viewBox="0 0 48 48">
+      <rect x="3" y="13" width="42" height="20" rx="2" fill="#3DBE6B" stroke="#23914A" stroke-width="2"/>
+      <rect x="6.5" y="17" width="7" height="9" rx="1" fill="#1B1B3A"/><rect x="16" y="17" width="7" height="9" rx="1" fill="#1B1B3A"/>
+      <rect x="25.5" y="17" width="7" height="9" rx="1" fill="#1B1B3A"/><rect x="35" y="17" width="7" height="9" rx="1" fill="#1B1B3A"/>
+      <path d="M5 35.5h17M26 35.5h17" stroke="#E0A800" stroke-width="3.4" stroke-dasharray="1.6 1.2"/>
+    </symbol>
+    <symbol id="w-hdd" viewBox="0 0 48 48">
+      <rect x="6" y="3" width="36" height="42" rx="4" fill="#C9C7D9" stroke="#514F72" stroke-width="2"/>
+      <circle cx="24" cy="20" r="13" fill="#E4E1F5" stroke="#6E6C8A" stroke-width="2"/>
+      <circle cx="24" cy="20" r="6" fill="none" stroke="#C9C7D9" stroke-width="1.5"/>
+      <circle cx="24" cy="20" r="2.6" fill="#6E6C8A"/>
+      <path d="M36 38L26.5 22.5" stroke="#1B1B3A" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="38" r="3.2" fill="#1B1B3A"/>
+      <circle cx="10" cy="7" r="1.4" fill="#6E6C8A"/><circle cx="38" cy="7" r="1.4" fill="#6E6C8A"/><circle cx="10" cy="41" r="1.4" fill="#6E6C8A"/>
+    </symbol>
+    <symbol id="w-network" viewBox="0 0 48 48">
+      <path d="M24 24L10 10M24 24l14-14M24 24L10 38M24 24l14 14" stroke="#514F72" stroke-width="2.6"/>
+      <rect x="3" y="4" width="14" height="10" rx="1.5" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="1.8"/>
+      <rect x="31" y="4" width="14" height="10" rx="1.5" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="1.8"/>
+      <rect x="3" y="34" width="14" height="10" rx="1.5" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="1.8"/>
+      <rect x="31" y="34" width="14" height="10" rx="1.5" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="1.8"/>
+      <circle cx="24" cy="24" r="6.5" fill="#6C5CE7" stroke="#4B3DBF" stroke-width="2"/>
+    </symbol>
+    <symbol id="w-router" viewBox="0 0 48 48">
+      <path d="M12 23V8M36 23V8" stroke="#514F72" stroke-width="3" stroke-linecap="round"/>
+      <path d="M16.5 10.5a10.5 10.5 0 0 1 15 0M20 14.5a5.5 5.5 0 0 1 8 0" fill="none" stroke="#2D9CDB" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M10 38l-2 4.5M38 38l2 4.5" stroke="#514F72" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="4" y="22" width="40" height="17" rx="4" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M11 30.5h0M17 30.5h0M23 30.5h0" stroke="#3DBE6B" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M30 30.5h8" stroke="#C9C7D9" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-server" viewBox="0 0 48 48">
+      <g><rect x="8" y="3" width="32" height="12" rx="2" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/><circle cx="13.5" cy="9" r="1.9" fill="#3DBE6B"/><path d="M20 9h15" stroke="#6E6C8A" stroke-width="2.2" stroke-linecap="round"/></g>
+      <g transform="translate(0 13)"><rect x="8" y="3" width="32" height="12" rx="2" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/><circle cx="13.5" cy="9" r="1.9" fill="#FFC93C"/><path d="M20 9h15" stroke="#6E6C8A" stroke-width="2.2" stroke-linecap="round"/></g>
+      <g transform="translate(0 26)"><rect x="8" y="3" width="32" height="12" rx="2" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/><circle cx="13.5" cy="9" r="1.9" fill="#3DBE6B"/><path d="M20 9h15" stroke="#6E6C8A" stroke-width="2.2" stroke-linecap="round"/></g>
+      <path d="M12 42v4M36 42v4" stroke="#514F72" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-cloud" viewBox="0 0 48 48">
+      <path d="M13 37a9 9 0 0 1-1.2-17.9A12.5 12.5 0 0 1 35.5 16.5 8.8 8.8 0 0 1 36 37z" fill="#BDE6FF" stroke="#2D9CDB" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M24 33V21m-5.5 5.5L24 21l5.5 5.5" fill="none" stroke="#1B6FA8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-virus" viewBox="0 0 48 48">
+      <path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5" stroke="#23914A" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="24" cy="3.5" r="2.4" fill="#23914A"/><circle cx="24" cy="44.5" r="2.4" fill="#23914A"/><circle cx="3.5" cy="24" r="2.4" fill="#23914A"/><circle cx="44.5" cy="24" r="2.4" fill="#23914A"/>
+      <circle cx="24" cy="24" r="14" fill="#7ED957" stroke="#23914A" stroke-width="2.5"/>
+      <circle cx="31" cy="31" r="2.2" fill="#23914A" opacity=".45"/><circle cx="16" cy="30" r="1.6" fill="#23914A" opacity=".45"/>
+      <circle cx="19" cy="22.5" r="2.3" fill="#1B1B3A"/><circle cx="29" cy="22.5" r="2.3" fill="#1B1B3A"/>
+      <path d="M15.5 17.5l5 2.2M32.5 17.5l-5 2.2" stroke="#1B1B3A" stroke-width="2" stroke-linecap="round"/>
+      <path d="M19 30q5-3.5 10 0" fill="none" stroke="#1B1B3A" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-antivirus" viewBox="0 0 48 48">
+      <path d="M24 3l17 6v13c0 11-7.5 18.5-17 23C14.5 40.5 7 33 7 22V9z" fill="#16A3A0" stroke="#0E7C7A" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M24 7.5v33C16.5 36.5 11 30.5 11 22V11.8z" fill="#fff" opacity=".18"/>
+      <path d="M15.5 24l6 6 11-12" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-slides" viewBox="0 0 48 48">
+      <path d="M24 34v10M24 34l-9 10M24 34l9 10" stroke="#6E6C8A" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="4" y="5" width="40" height="29" rx="2" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <rect x="2" y="3" width="44" height="4.5" rx="2.2" fill="#514F72"/>
+      <rect x="10" y="21" width="6.5" height="9" fill="#FF6B4A"/><rect x="20" y="15" width="6.5" height="15" fill="#FFC93C"/><rect x="30" y="10.5" width="6.5" height="19.5" fill="#16A3A0"/>
+      <path d="M8 30h32" stroke="#514F72" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="w-pixel" viewBox="0 0 48 48">
+      <rect x="2" y="3" width="44" height="42" rx="4" fill="#fff" stroke="#C9C7D9" stroke-width="2"/>
+      <rect x="9" y="9" width="5" height="5" fill="#E8453C"/><rect x="14" y="9" width="5" height="5" fill="#E8453C"/><rect x="29" y="9" width="5" height="5" fill="#E8453C"/><rect x="34" y="9" width="5" height="5" fill="#E8453C"/><rect x="4" y="14" width="5" height="5" fill="#E8453C"/><rect x="9" y="14" width="5" height="5" fill="#FF9F8F"/><rect x="14" y="14" width="5" height="5" fill="#E8453C"/><rect x="19" y="14" width="5" height="5" fill="#E8453C"/><rect x="24" y="14" width="5" height="5" fill="#E8453C"/><rect x="29" y="14" width="5" height="5" fill="#E8453C"/><rect x="34" y="14" width="5" height="5" fill="#E8453C"/><rect x="39" y="14" width="5" height="5" fill="#E8453C"/><rect x="4" y="19" width="5" height="5" fill="#E8453C"/><rect x="9" y="19" width="5" height="5" fill="#E8453C"/><rect x="14" y="19" width="5" height="5" fill="#E8453C"/><rect x="19" y="19" width="5" height="5" fill="#E8453C"/><rect x="24" y="19" width="5" height="5" fill="#E8453C"/><rect x="29" y="19" width="5" height="5" fill="#E8453C"/><rect x="34" y="19" width="5" height="5" fill="#E8453C"/><rect x="39" y="19" width="5" height="5" fill="#E8453C"/><rect x="9" y="24" width="5" height="5" fill="#E8453C"/><rect x="14" y="24" width="5" height="5" fill="#E8453C"/><rect x="19" y="24" width="5" height="5" fill="#E8453C"/><rect x="24" y="24" width="5" height="5" fill="#E8453C"/><rect x="29" y="24" width="5" height="5" fill="#E8453C"/><rect x="34" y="24" width="5" height="5" fill="#E8453C"/><rect x="14" y="29" width="5" height="5" fill="#E8453C"/><rect x="19" y="29" width="5" height="5" fill="#E8453C"/><rect x="24" y="29" width="5" height="5" fill="#E8453C"/><rect x="29" y="29" width="5" height="5" fill="#E8453C"/><rect x="19" y="34" width="5" height="5" fill="#E8453C"/><rect x="24" y="34" width="5" height="5" fill="#E8453C"/>
+      <path d="M4 9v30M9 9v30M14 9v30M19 9v30M24 9v30M29 9v30M34 9v30M39 9v30M44 9v30M4 9h40M4 14h40M4 19h40M4 24h40M4 29h40M4 34h40M4 39h40" stroke="#E4E1F5" stroke-width=".8"/>
+    </symbol>
+    <symbol id="w-paint" viewBox="0 0 48 48">
+      <path d="M24 5C12 5 4 13 4 23c0 10 8 18 18 18 4 0 5-2 5-4 0-3-3-4-3-7 0-3 3-5 7-5h5c5 0 8-3 8-8C44 10 35 5 24 5z" fill="#F6E2C8" stroke="#9A6B3A" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="13" cy="20" r="3.5" fill="#E8453C"/><circle cx="19" cy="12" r="3.5" fill="#FFC93C"/><circle cx="29" cy="11" r="3.5" fill="#3DBE6B"/><circle cx="37" cy="17" r="3.5" fill="#2D9CDB"/><circle cx="13" cy="30" r="3.5" fill="#6C5CE7"/>
+      <path d="M46 25L36 35" stroke="#9A6B3A" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M36.5 34.5l-3 3" stroke="#9A97B0" stroke-width="4.6"/>
+      <path d="M33 38c-2 2-3 5-6 6 1-3 1-5 3-7z" fill="#FF5D9E" stroke="#D63A7C" stroke-width="1.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-writer" viewBox="0 0 48 48">
+      <rect x="4" y="4" width="40" height="40" rx="3" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M4 7a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v6H4z" fill="#2D9CDB"/>
+      <rect x="8" y="6.5" width="5" height="4" rx="1" fill="#fff"/><rect x="15" y="6.5" width="5" height="4" rx="1" fill="#fff"/><rect x="22" y="6.5" width="5" height="4" rx="1" fill="#fff"/>
+      <text x="8.5" y="31" font-family="Arial, sans-serif" font-weight="700" font-size="15" fill="#1B1B3A">Аа</text>
+      <path d="M28 19v14" stroke="#FF6B4A" stroke-width="2"/>
+      <path d="M32 21h7M32 26h7M9 38h30" stroke="#C9C7D9" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-sheet" viewBox="0 0 48 48">
+      <rect x="4" y="6" width="40" height="36" rx="3" fill="#fff" stroke="#23914A" stroke-width="2"/>
+      <rect x="5" y="14" width="10" height="27" fill="#E8F7EE"/>
+      <path d="M4 9a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v5H4z" fill="#3DBE6B"/>
+      <path d="M4 21h40M4 28h40M4 35h40M15 14v28M27 14v28" stroke="#9ED9B4" stroke-width="1.5"/>
+      <path d="M19 17.5h5M31 17.5h8M19 24.5h4M19 31.5h6M31 31.5h5M19 38.5h5M31 38.5h7" stroke="#514F72" stroke-width="2" stroke-linecap="round"/>
+      <rect x="27" y="21" width="16" height="7" fill="none" stroke="#1B6FA8" stroke-width="2.4"/>
+    </symbol>
+    <symbol id="w-wifi" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="21" fill="#E3F7F6"/>
+      <path d="M7 20a24 24 0 0 1 34 0M12.5 26a16.5 16.5 0 0 1 23 0M18 32a9 9 0 0 1 12 0" fill="none" stroke="#16A3A0" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="24" cy="37.5" r="3.5" fill="#16A3A0"/>
+    </symbol>
+    <symbol id="w-screenshot" viewBox="0 0 48 48">
+      <path d="M20 37h8l2 6H18z" fill="#6E6C8A"/>
+      <rect x="3" y="7" width="42" height="30" rx="3" fill="#BDE6FF" stroke="#1B6FA8" stroke-width="2"/>
+      <path d="M5 34l10-10 7 7 5-5 16 10v1H5z" fill="#3DBE6B"/>
+      <circle cx="34" cy="15" r="3.5" fill="#FFC93C"/>
+      <rect x="8" y="12" width="32" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>
+      <circle cx="38" cy="38" r="8" fill="#FF6B4A" stroke="#C9452A" stroke-width="1.8"/>
+      <rect x="34" y="35.5" width="8" height="6" rx="1.2" fill="#fff"/><circle cx="38" cy="38.5" r="1.8" fill="#FF6B4A"/><rect x="36.5" y="34" width="3" height="2" fill="#fff"/>
+    </symbol>
+    <symbol id="w-pentablet" viewBox="0 0 48 48">
+      <rect x="2" y="12" width="36" height="28" rx="4" fill="#3A3A58" stroke="#1B1B3A" stroke-width="2"/>
+      <rect x="8" y="17" width="25" height="18" rx="1.5" fill="#514F72"/>
+      <path d="M11 30c4-8 7 2 10-4s5 1 9-5" fill="none" stroke="#7FE7FF" stroke-width="2" stroke-linecap="round"/>
+      <g transform="rotate(32 38 24)">
+        <rect x="35.5" y="2" width="5" height="30" rx="2.5" fill="#FF6B4A" stroke="#C9452A" stroke-width="1.5"/>
+        <path d="M35.5 32h5l-2.5 6z" fill="#1B1B3A"/>
+      </g>
+    </symbol>
+
+    <!-- ===== Нові терміни для 6–7 класів ===== -->
+    <symbol id="w-os" viewBox="0 0 48 48">
+      <rect x="3" y="5" width="42" height="31" rx="3" fill="#2D9CDB" stroke="#1B6FA8" stroke-width="2"/>
+      <path d="M20 36h8l2 6.5H18z" fill="#6E6C8A"/>
+      <rect x="15" y="11" width="8.5" height="8" rx="1" fill="#FF6B4A"/><rect x="24.5" y="11" width="8.5" height="8" rx="1" fill="#3DBE6B"/>
+      <rect x="15" y="20" width="8.5" height="8" rx="1" fill="#FFC93C"/><rect x="24.5" y="20" width="8.5" height="8" rx="1" fill="#fff"/>
+      <path d="M4 31h40v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#1B1B3A"/>
+      <circle cx="8.5" cy="33" r="1.4" fill="#fff"/>
+    </symbol>
+    <symbol id="w-binary" viewBox="0 0 48 48">
+      <rect x="3" y="5" width="42" height="38" rx="4" fill="#10131F" stroke="#1B1B3A" stroke-width="2"/>
+      <text x="24" y="20" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#3DDC84">1011</text>
+      <text x="24" y="31" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#3DDC84" opacity=".7">0110</text>
+      <text x="24" y="40.5" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="9" fill="#3DDC84" opacity=".45">1001</text>
+    </symbol>
+    <symbol id="w-link" viewBox="0 0 48 48">
+      <g transform="rotate(-45 24 24)">
+        <rect x="3" y="17" width="23" height="14" rx="7" fill="none" stroke="#2D9CDB" stroke-width="5"/>
+        <rect x="22" y="17" width="23" height="14" rx="7" fill="none" stroke="#6C5CE7" stroke-width="5"/>
+      </g>
+      <path d="M26 44l1-7 6 4z" fill="#fff" stroke="#1B1B3A" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-search" viewBox="0 0 48 48">
+      <rect x="2" y="6" width="44" height="13" rx="6.5" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M8 12.5h16" stroke="#C9C7D9" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="39" cy="12.5" r="3.3" fill="none" stroke="#2D9CDB" stroke-width="2"/><path d="M41.4 15l2 2" stroke="#2D9CDB" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="21" cy="31" r="10" fill="#BDE6FF" stroke="#1B6FA8" stroke-width="3"/>
+      <path d="M28 38l8 8" stroke="#514F72" stroke-width="5" stroke-linecap="round"/>
+      <path d="M16 28a6 6 0 0 1 5-3.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-database" viewBox="0 0 48 48">
+      <path d="M8 10v28c0 3.3 7.2 6 16 6s16-2.7 16-6V10" fill="#6C5CE7" stroke="#4A3BB5" stroke-width="2"/>
+      <path d="M8 19.5c0 3.3 7.2 6 16 6s16-2.7 16-6M8 29c0 3.3 7.2 6 16 6s16-2.7 16-6" fill="none" stroke="#4A3BB5" stroke-width="2"/>
+      <ellipse cx="24" cy="10" rx="16" ry="6" fill="#A99BFF" stroke="#4A3BB5" stroke-width="2"/>
+      <circle cx="33" cy="24" r="1.8" fill="#3DDC84"/><circle cx="33" cy="33.5" r="1.8" fill="#3DDC84"/><circle cx="33" cy="42" r="1.6" fill="#FFC93C"/>
+    </symbol>
+    <symbol id="w-archive" viewBox="0 0 48 48">
+      <path d="M6 14l4-8h28l4 8z" fill="#E0A800" stroke="#B07F00" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="6" y="14" width="36" height="29" rx="2" fill="#FFC93C" stroke="#B07F00" stroke-width="2"/>
+      <path d="M24 6v37" stroke="#514F72" stroke-width="4.5" stroke-dasharray="2.5 2"/>
+      <rect x="20" y="24" width="8" height="11" rx="2" fill="#C9C7D9" stroke="#514F72" stroke-width="1.8"/>
+      <circle cx="24" cy="31" r="1.4" fill="#514F72"/>
+    </symbol>
+    <symbol id="w-backup" viewBox="0 0 48 48">
+      <path d="M12 7h17l7 7v20H12z" fill="#E4E1F5" stroke="#9A97B0" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M6 13h17l7 7v24H6z" fill="#fff" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M11 26h13M11 31h13M11 36h9" stroke="#2D9CDB" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="36" cy="35" r="10" fill="#3DBE6B" stroke="#23914A" stroke-width="1.8"/>
+      <path d="M31 36a5 5 0 1 0 2-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M30.5 28.5l2.8 2.6-3.6 1.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="w-qrcode" viewBox="0 0 48 48">
+      <rect x="3" y="3" width="42" height="42" rx="4" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <g fill="#1B1B3A">
+        <path d="M8 8h12v12H8zM11 11v6h6v-6zM28 8h12v12H28zM31 11v6h6v-6zM8 28h12v12H8zM11 31v6h6v-6z" fill-rule="evenodd"/>
+        <rect x="13" y="13" width="2" height="2"/><rect x="33" y="13" width="2" height="2"/><rect x="13" y="33" width="2" height="2"/>
+        <rect x="23" y="8" width="3" height="3"/><rect x="23" y="14" width="3" height="3"/><rect x="23" y="23" width="3" height="3"/>
+        <rect x="8" y="23" width="3" height="3"/><rect x="15" y="23" width="3" height="3"/><rect x="28" y="23" width="3" height="3"/>
+        <rect x="35" y="23" width="5" height="3"/><rect x="23" y="29" width="3" height="5"/><rect x="29" y="29" width="3" height="3"/>
+        <rect x="35" y="30" width="5" height="3"/><rect x="28" y="35" width="3" height="5"/><rect x="34" y="37" width="6" height="3"/><rect x="23" y="37" width="3" height="3"/>
+      </g>
+    </symbol>
+    <symbol id="w-loop" viewBox="0 0 48 48">
+      <path d="M38 17A16 16 0 0 0 9 19" fill="none" stroke="#16A3A0" stroke-width="5" stroke-linecap="round"/>
+      <path d="M40 9v9h-9" fill="none" stroke="#16A3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10 31a16 16 0 0 0 29-2" fill="none" stroke="#FF6B4A" stroke-width="5" stroke-linecap="round"/>
+      <path d="M8 39v-9h9" fill="none" stroke="#FF6B4A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="24" r="6.5" fill="#FFC93C" stroke="#E0A800" stroke-width="1.8"/>
+      <text x="24" y="27.6" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="9.5" fill="#1B1B3A">×3</text>
+    </symbol>
+    <symbol id="w-branch" viewBox="0 0 48 48">
+      <path d="M24 2v6" stroke="#514F72" stroke-width="2.4"/>
+      <path d="M24 8l13 8-13 8-13-8z" fill="#FFC93C" stroke="#E0A800" stroke-width="2" stroke-linejoin="round"/>
+      <text x="24" y="19.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="9" fill="#1B1B3A">?</text>
+      <path d="M11 16H6v14M37 16h5v14" fill="none" stroke="#514F72" stroke-width="2.4"/>
+      <path d="M3 27l3 4 3-4M39 27l3 4 3-4" fill="none" stroke="#514F72" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="1" y="33" width="15" height="10" rx="2" fill="#3DBE6B" stroke="#23914A" stroke-width="1.8"/>
+      <rect x="32" y="33" width="15" height="10" rx="2" fill="#FF6B4A" stroke="#C9452A" stroke-width="1.8"/>
+      <text x="8.5" y="40.8" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">так</text>
+      <text x="39.5" y="40.8" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">ні</text>
+    </symbol>
+    <symbol id="w-variable" viewBox="0 0 48 48">
+      <path d="M6 18l18-9 18 9-18 9z" fill="#A99BFF" stroke="#4A3BB5" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M6 18v18l18 9V27z" fill="#6C5CE7" stroke="#4A3BB5" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M42 18v18l-18 9V27z" fill="#5340C9" stroke="#4A3BB5" stroke-width="2" stroke-linejoin="round"/>
+      <text x="15" y="40" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="13" fill="#fff">x</text>
+      <circle cx="33" cy="9" r="7" fill="#FFC93C" stroke="#E0A800" stroke-width="1.8"/>
+      <text x="33" y="12.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="10" fill="#1B1B3A">5</text>
+    </symbol>
+    <symbol id="w-spam" viewBox="0 0 48 48">
+      <rect x="9" y="4" width="32" height="22" rx="2.5" fill="#E4E1F5" stroke="#9A97B0" stroke-width="2"/>
+      <rect x="5" y="10" width="34" height="24" rx="2.5" fill="#F0EEFA" stroke="#9A97B0" stroke-width="2"/>
+      <rect x="2" y="17" width="34" height="25" rx="3" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <path d="M3 19l16 12 16-12" fill="none" stroke="#514F72" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="38" cy="36" r="9" fill="#E8453C" stroke="#B5281F" stroke-width="1.8"/>
+      <path d="M33 31l10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="w-phishing" viewBox="0 0 48 48">
+      <path d="M18 2v14" stroke="#514F72" stroke-width="1.8"/>
+      <rect x="13" y="22" width="33" height="14" rx="4" fill="#fff" stroke="#514F72" stroke-width="2"/>
+      <circle cx="27" cy="29" r="2.1" fill="#1B1B3A"/><circle cx="33.5" cy="29" r="2.1" fill="#1B1B3A"/><circle cx="40" cy="29" r="2.1" fill="#1B1B3A"/>
+      <path d="M18 16v24a6 6 0 0 1-12 0v-4" fill="none" stroke="#9A97B0" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M3.5 37.5l2.5-4.5 2.5 4.5" fill="none" stroke="#9A97B0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="38" cy="10" r="7" fill="#E8453C" stroke="#B5281F" stroke-width="1.5"/><path d="M38 6v5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="38" cy="14.2" r="1.5" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+/* ================= Налаштування ================= */
+// ?boost — складніші рівні для сильнішого класу: більше карток, і на всіх рівнях пара — малюнок і назва.
+// У встановленій грі (PWA) адреси не видно, тож вчитель перемикає режим ще й Ctrl+Alt+B — це запам'ятовується на пристрої.
+// ?boost в адресі діє лише на цей запуск: один комп'ютер може відкривати гру різним класам різними посиланнями
+const BOOST_KEY = 'memory-cards-kids-boost';
+let boostSaved = false;
+try{ boostSaved = localStorage.getItem(BOOST_KEY) === 'on'; }catch(e){}
+const BOOST = boostSaved || new URLSearchParams(location.search).has('boost');
+
+// pairs — скільки пар на столі; words — пара складається з малюнка й назви (інакше — два однакові малюнки);
+// pts — нейрончиків за пару; theme — про що терміни рівня
+const LEVELS = {
+  easy: { name:'Легко',    ico:'🟢', theme:'Пристрої комп\'ютера',        pairs:BOOST ? 8 : 6,   words:BOOST, pts:8 },
+  mid:  { name:'Середньо', ico:'🟡', theme:'Інформація, мережа, алгоритми', pairs:BOOST ? 10 : 8,  words:true,  pts:10 },
+  hard: { name:'Важко',    ico:'🔴', theme:'Програми, дані й безпека',     pairs:BOOST ? 12 : 10, words:true,  pts:12 },
+};
+const NEW_PTS = 6;      // нейрончиків за предмет, якого ще не було в колекції
+const STREAK_PTS = 3;   // за кожну пару, знайдену одразу після іншої пари
+const STAR_PTS = 5;     // за кожну зірку
+const MISS_SHOW = 1100; // стільки мс дві різні картки лишаються відкритими (наступне клацання перевертає їх одразу)
+// Зірки за ходи: ★★★ — не більше 2N − 1 ходів (N — пар), ★★ — не більше 2,5N, ★ — за те, що всі пари знайдено.
+// Учень з гарною пам'яттю в симуляції знаходить 6 пар за 9–11 ходів, 8 — за 12–14, 10 — за 16–18
+const starsFor = (moves, pairs)=>moves <= 2 * pairs - 1 ? 3 : moves <= Math.round(2.5 * pairs) ? 2 : 1;
+
+// Терміни рівнів: [малюнок, назва, опис]. Малюнок — <symbol id="w-…"> у розмітці.
+// «|» у назві — де на картці можна перенести довге слово (у колекції й віконці його не видно).
+// Перших (пар + 2) термінів рівня відкрито одразу, решта відкривається за нейрончики (TERM_AT, за порядком у списку)
+const TERMS = {
+  easy: [   // 2–3 класи
+    ['computer',   "комп'ютер",      "Пристрій, який допомагає людині працювати з інформацією: зберігати, опрацьовувати й передавати її."],
+    ['monitor',    'монітор',        "Екран, на якому комп'ютер показує тексти, малюнки й відео."],
+    ['keyboard',   'клавіатура',     "Пристрій для введення літер, цифр і команд у комп'ютер."],
+    ['mouse',      'миша',           'Пристрій, яким керують вказівником на екрані.'],
+    ['printer',    'принтер',        "Друкує тексти й малюнки з комп'ютера на папері."],
+    ['headphones', 'навушники',      'Виводять звук так, щоб його чув лише ти.'],
+    ['speakers',   'колонки',        "Пристрій для виведення звуку з комп'ютера."],
+    ['tablet',     'планшет',        "Плаский комп'ютер, яким керують дотиками до екрана."],
+    ['sysunit',    'системний блок', "Корпус, у якому сховані головні частини комп'ютера: процесор, пам'ять, диск."],
+    ['phone',      'смартфон',       "Мобільний телефон, який уміє багато того, що й комп'ютер."],
+    ['laptop',     'ноутбук',        "Переносний комп'ютер: екран, клавіатура й акумулятор в одному корпусі."],
+    ['mic',        'мікрофон',       'Пристрій для введення звуку, наприклад голосу.'],
+    ['webcam',     'вебкамера',      "Камера, що передає відео в комп'ютер, наприклад для відеодзвінка."],
+    ['scanner',    'сканер',         "Переносить зображення з паперу в комп'ютер."],
+    ['flash',      'флешка',         'Маленький пристрій, на якому зберігають і переносять файли.'],
+    ['pointer',    'вказівник',      'Стрілочка на екрані, яка рухається разом із мишею. Його ще називають курсором.'],
+    ['icon',       'значок',         'Маленький малюнок на екрані, що позначає програму, файл або папку. Ще кажуть «іконка».'],
+    ['file',       'файл',           "Документ, малюнок, пісня чи програма, збережені в комп'ютері під своїм ім'ям."],
+    ['folder',     'папка',          "Місце для файлів та інших папок, щоб у комп'ютері був порядок."],
+    ['desktop',    'робочий стіл',   "Головний екран комп'ютера зі значками й панеллю завдань."],
+  ],
+  mid: [    // 4–5 класи
+    ['info',      'інфор|мація',        'Відомості про навколишній світ, які ми отримуємо через органи чуття.'],
+    ['message',   'повідом|лення',      'Інформація, яку передають іншим: словами, малюнком, звуком чи жестом.'],
+    ['algorithm', 'алгоритм',           'Послідовність команд, виконавши які, отримаємо результат.'],
+    ['command',   'команда',            'Вказівка виконавцю зробити одну дію.'],
+    ['robot',     'вико|навець',        'Той, хто виконує команди: людина, робот чи програма.'],
+    ['program',   'програма',           "Алгоритм, записаний мовою, зрозумілою комп'ютеру."],
+    ['browser',   'браузер',            'Програма для перегляду сайтів в Інтернеті.'],
+    ['website',   'сайт',               "Вебсторінки в Інтернеті, об'єднані однією темою й адресою."],
+    ['password',  'пароль',             'Таємне слово для входу, яке знаєш лише ти. Нікому його не кажи!'],
+    ['email',     'елек|тронна пошта',  'Служба, через яку надсилають листи в Інтернеті.'],
+    ['cpu',       'процесор',           "«Мозок» комп'ютера: виконує команди програм."],
+    ['ram',       "опера|тивна пам'ять", "Зберігає те, з чим комп'ютер працює зараз. Після вимкнення все з неї зникає."],
+    ['hdd',       'жорсткий диск',      "Зберігає файли й програми навіть тоді, коли комп'ютер вимкнено."],
+    ['network',   'мережа',             "Комп'ютери, з'єднані між собою, щоб обмінюватися даними."],
+    ['router',    'маршру|тизатор',     "Пристрій, що з'єднує комп'ютери в мережу й підключає їх до Інтернету. Його ще називають роутером."],
+    ['server',    'сервер',             "Потужний комп'ютер, що зберігає сайти й файли та віддає їх іншим комп'ютерам."],
+    ['cloud',     'хмарне сховище',     'Місце в Інтернеті для файлів, які можна відкрити з будь-якого пристрою. Ще кажуть просто «хмара».'],
+    ['virus',     'вірус',              'Шкідлива програма, яка псує файли або заважає працювати.'],
+    ['antivirus', 'анти|вірус',         "Програма, що знаходить і знешкоджує комп'ютерні віруси."],
+    ['slides',    'презен|тація',       'Набір слайдів із текстом і малюнками для виступу.'],
+  ],
+  hard: [   // 6–7 класи
+    ['os',         'опера|ційна система',  "Головна програма комп'ютера: запускає інші програми й керує пристроями. Наприклад, Windows, Android, Linux."],
+    ['binary',     'двійковий код',        "Запис інформації лише двома знаками — 0 і 1. Так комп'ютер зберігає тексти, малюнки й звуки."],
+    ['pixel',      'піксель',              'Найменша цятка, з яких складається зображення на екрані.'],
+    ['paint',      'графічний редактор',   'Програма для малювання й змінювання зображень.'],
+    ['writer',     'текстовий редактор',   'Програма для набирання, змінювання й оформлення тексту.'],
+    ['sheet',      'елек|тронна таблиця',  'Програма, у якій дані записують у клітинки рядків і стовпців, а вона сама їх рахує.'],
+    ['link',       'гіпер|посилання',      'Слово чи картинка, клацнувши на яку, переходиш на іншу сторінку або файл.'],
+    ['search',     'пошукова система',     'Сайт, що шукає в Інтернеті сторінки за словами, які ти ввів.'],
+    ['loop',       'цикл',                 'Частина алгоритму, у якій команди повторюються кілька разів.'],
+    ['branch',     'розга|луження',        'Частина алгоритму, де виконавець перевіряє умову й залежно від відповіді «так» чи «ні» робить різні дії.'],
+    ['variable',   'змінна',               "Іменоване місце в пам'яті програми, де зберігається значення, яке може змінюватися."],
+    ['database',   'база даних',           'Упорядковане сховище відомостей, у якому їх легко знайти, наприклад каталог шкільної бібліотеки.'],
+    ['archive',    'архів',                'Файл, у який стиснуто інші файли, щоб вони займали менше місця й їх зручно було пересилати.'],
+    ['backup',     'резервна копія',       'Копія важливих файлів, збережена окремо: якщо оригінал зіпсується, дані можна відновити.'],
+    ['wifi',       'бездро|това мережа',   "Мережа без проводів: пристрої з'єднуються з нею по радіо. Її ще називають вайфай (Wi-Fi)."],
+    ['qrcode',     'QR-код',               'Квадратний малюнок з клітинок, у якому закодовано посилання чи текст. Його читає камера телефона.'],
+    ['spam',       'спам',                 'Непрохані листи й повідомлення, найчастіше реклама, які надсилають багатьом людям одразу.'],
+    ['phishing',   'фішинг',               'Обман в Інтернеті: шахраї підробляють листи й сайти, щоб вивідати паролі. Не вводь пароль за підозрілим посиланням!'],
+    ['screenshot', 'знімок екрана',        'Картинка з того, що зараз видно на екрані. Ще кажуть «скриншот».'],
+    ['pentablet',  'графічний планшет',    "Пристрій з пером, яким малюють на комп'ютері, як олівцем на папері."],
+  ],
+};
+const TERM_AT = [40, 90, 150, 220, 300, 390, 490, 600, 720, 850, 990, 1140];
+// Усі терміни одним списком: { id, level, w — назва, card — назва з місцями переносу, d — опис, at — з якої суми нейрончиків відкритий }
+const ITEMS = Object.entries(TERMS).flatMap(([level, list])=>list.map(([id, w, d], i)=>{
+  const open = LEVELS[level].pairs + 2;
+  return { id, level, w:w.replace(/\|/g, ''), card:w.replace(/\|/g, '­'), d, at:i < open ? 0 : TERM_AT[i - open] };
+}));
+const ITEM = Object.fromEntries(ITEMS.map(it=>[it.id, it]));
+const levelItems = level=>ITEMS.filter(it=>it.level === level);
+
+// Наліпки. r — підсумок гри, p — профіль гравця після гри
+const colSize = p=>Object.keys(p.col).filter(id=>ITEM[id]).length;
+const LEVEL_STICKERS = { easy:['🖥️', 'Усі пристрої'], mid:['🌐', 'Знавець мережі'], hard:['💾', 'Майстер даних'] };
+const STICKERS = [
+  ...Object.entries(LEVEL_STICKERS).map(([level, [ico, name]])=>({ id:`l-${level}`, kind:'level', ico, name,
+    how:`Зібрати всі ${levelItems(level).length} термінів рівня «${LEVELS[level].name}»`,
+    test:(r, p)=>levelItems(level).every(it=>p.col[it.id]) })),
+  { id:'first',    ico:'🎁', name:'Перша пара',        how:'Знайти першу пару',                                         test:(r, p)=>colSize(p) >= 1 },
+  { id:'lucky',    ico:'🍀', name:'Щасливчик',         how:'Знайти пару з першого ж ходу',                              test:r=>r.lucky },
+  { id:'streak3',  ico:'🔥', name:'Три поспіль',       how:'Знайти три пари поспіль, без жодного промаху між ними',     test:r=>r.bestStreak >= 3 },
+  { id:'streak5',  ico:'⚡', name:'П\'ять поспіль',     how:'Знайти п\'ять пар поспіль, без жодного промаху між ними',   test:r=>r.bestStreak >= 5 },
+  { id:'elephant', ico:'🐘', name:'Слоняча пам\'ять',   how:'Пройти рівень «Середньо» чи «Важко», жодного разу не забувши, де лежала вже бачена картка', test:r=>r.level !== 'easy' && r.slips === 0 },
+  { id:'stars3',   ico:'🌟', name:'Три зірки',         how:'Отримати 3 зірки за гру',                                   test:r=>r.stars === 3 },
+  { id:'hard',     ico:'🔴', name:'Сміливець',         how:'Пройти рівень «Важко»',                                     test:r=>r.level === 'hard' },
+  { id:'genius',   ico:'🧠', name:'Геніальна пам\'ять', how:'Отримати 3 зірки на рівні «Важко»',                         test:r=>r.level === 'hard' && r.stars === 3 },
+  { id:'fast',     ico:'⏱️', name:'Блискавка',         how:'Знайти всі пари швидше ніж за хвилину',                     test:r=>r.time <= 60 },
+  { id:'col15',    ico:'🎒', name:'Повний рюкзак',     how:'Зібрати в колекцію 15 різних предметів',                    test:(r, p)=>colSize(p) >= 15 },
+  { id:'col30',    ico:'📚', name:'Книжкова полиця',   how:'Зібрати в колекцію 30 різних предметів',                    test:(r, p)=>colSize(p) >= 30 },
+  { id:'col45',    ico:'🏛️', name:'Музей термінів',    how:'Зібрати в колекцію 45 різних предметів',                    test:(r, p)=>colSize(p) >= 45 },
+  { id:'colAll',   ico:'👑', name:'Усі терміни',       how:`Зібрати всі ${ITEMS.length} предметів`,                     test:(r, p)=>colSize(p) >= ITEMS.length },
+  { id:'repeat',   ico:'🔁', name:'Знаю напам\'ять',    how:'Знайти той самий предмет 5 разів',                          test:(r, p)=>Object.values(p.col).some(n=>n >= 5) },
+  { id:'rounds',   ico:'🏆', name:'Завзятий гравець',  how:'Зіграти 30 ігор до кінця',                                  test:(r, p)=>p.rounds >= 30 },
+  { id:'days',     ico:'📅', name:'П\'ять днів',        how:'Грати в п\'ять різних днів',                                 test:(r, p)=>p.days >= 5 },
+  { id:'bank',     ico:'💰', name:'Повна скарбничка',  how:'Зібрати в скарбничку 1500 нейрончиків',                     test:(r, p)=>p.total >= 1500 },
+];
+const STORE_KEY = BOOST ? 'memory-cards-kids-boost-v1' : 'memory-cards-kids-v1';
+
+/* ================= Збереження ================= */
+// Гравці на цьому пристрої: { current, players:{ ім'я: профіль } }.
+// Профіль: best — рекорди рівнів { moves, time, stars }; total — скарбничка (нейрончики); rounds — ігор до кінця;
+// col — колекція { id:скільки разів знайдено }; stickers — наліпки; days, lastDay — у скільки різних днів грав;
+// level — останній рівень; back, table — вибір у майстерні
+const newProfile = ()=>({ best:{}, total:0, rounds:0, col:{}, stickers:{}, days:0, lastDay:'', level:'easy', back:'classic', table:'desk' });
+let db = { current:null, players:{} };
+try{
+  const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if(s && s.players) db = s;
+}catch(e){}
+let player = null;
+let store = newProfile();
+// Спільний акаунт (/account.js каталогу): учень входить один раз для всіх ігор, прогрес іде за ним на інші пристрої.
+// Тоді в db лише він сам, а гравці, що грали тут до акаунта (legacy), можуть забрати свій прогрес при першому вході
+const ACC = window.Account;
+const legacy = db;
+function save(){
+  if(!player) return;
+  if(ACC){ ACC.save(STORE_KEY, store); return; }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){}
+}
+function loadPlayer(name){
+  const p = Object.assign(newProfile(), db.players[name] || {});
+  p.col = p.col || {};
+  p.stickers = p.stickers || {};
+  store = db.players[name] = p;
+  player = db.current = name;
+  save();
+}
+
+/* ================= Звук ================= */
+// Звук увімкнено за замовчуванням. Учням перемикача не показуємо: вчитель вимикає звук адресою ?zvuk=tykho
+// (вмикає назад ?zvuk=klas) або Ctrl+Alt+Z. Перемикач один для всіх ігор сайту на цьому пристрої: 'off' — без звуку
+const SOUND_KEY = 'site-sound';
+let soundOn = true;
+try{ soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; }catch(e){}
+function setSound(on){
+  soundOn = on;
+  try{ localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); }catch(e){}
+  showToast(on ? '🔊 Звук увімкнено' : '🔇 Без звуку');
+  updateTeacherNote();
+  if(on) fanfare();
+}
+
+let actx = null;
+function audio(){
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if(actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur=0.12, type='sine', vol=0.07, delay=0){
+  if(!soundOn) return;
+  try{
+    const a = audio(), t = a.currentTime + delay;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){}
+}
+function noise(dur, vol, delay = 0, freq = 2500){
+  if(!soundOn) return;
+  try{
+    const a = audio(), t = a.currentTime + delay, n = Math.ceil(a.sampleRate * dur);
+    const buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .7;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(a.destination);
+    src.start(t);
+  }catch(e){}
+}
+const fanfare = ()=>[523,659,784,1047].forEach((f,i)=>tone(f, .22, 'triangle', .08, i*.12));
+const popper = (delay = 0)=>{ noise(.06, .5, delay, 1200); tone(90, .12, 'sine', .1, delay); noise(.6, .12, delay + .05, 4500); };
+function bigFanfare(delay = 0){
+  let t = delay;
+  for(const [f, d] of [[392,.12],[523,.12],[659,.12],[784,.3],[659,.14],[784,.7]]){
+    tone(f, d + .05, 'sawtooth', .035, t); tone(f * 2, d, 'triangle', .03, t); t += d;
+  }
+  [523, 659].forEach(f=>tone(f, .7, 'triangle', .03, t - .7));
+}
+const sparkle = (delay = 0)=>[1319, 1568, 2093, 2637].forEach((f, i)=>tone(f, .18, 'sine', .04, delay + i * .07));
+const SFX = {
+  click:  ()=>tone(330, .07, 'triangle', .07),
+  flip:   ()=>{ noise(.05, .18, 0, 3200); tone(620, .05, 'triangle', .03, .01); },
+  match:  streak=>{ [784, 988, 1175].forEach((f, i)=>tone(f * (1 + Math.min(streak, 5) * .06), .14, 'triangle', .07, i * .08)); sparkle(.25); },
+  miss:   ()=>[330, 262].forEach((f, i)=>tone(f, .16, 'triangle', .045, i * .12)),
+  next:   ()=>tone(660, .08, 'sine', .05),
+};
+
+/* ================= Допоміжне ================= */
+const $ = id=>document.getElementById(id);
+const pic = id=>`<svg viewBox="0 0 48 48" aria-hidden="true"><use href="#w-${id}"/></svg>`;
+const fmtTime = s=>`${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const plural = (n, [one, few, many])=>{ const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const shuffle = list=>{ const a = list.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s=>String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const starsText = n=>'★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
+const timesWord = n=>`${n} ${plural(n, ['раз', 'рази', 'разів'])}`;
+const movesWord = n=>`${n} ${plural(n, ['хід', 'ходи', 'ходів'])}`;
+const neuronsWord = n=>`${n} ${plural(n, ['нейрончик', 'нейрончики', 'нейрончиків'])}`;
+const today = ()=>{ const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+// Нейрончик — значок балів, як у «Гарячих клавішах» і перегонах
+const NEURON = `<svg class="nico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <line x1="16.2" y1="12" x2="20.3" y2="12" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="20.3" cy="12" r="1.2" fill="#FFC93C"/>
+  <line x1="14.1" y1="15.6" x2="16.6" y2="20" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.6" cy="20" r="1.2" fill="#FFC93C"/>
+  <line x1="9.9" y1="15.6" x2="7.4" y2="20" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.4" cy="20" r="1.2" fill="#FFC93C"/>
+  <line x1="7.8" y1="12" x2="3.7" y2="12" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="3.7" cy="12" r="1.2" fill="#FFC93C"/>
+  <line x1="9.9" y1="8.4" x2="7.4" y2="4" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.4" cy="4" r="1.2" fill="#FFC93C"/>
+  <line x1="14.1" y1="8.4" x2="16.6" y2="4" stroke="#FFC93C" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.6" cy="4" r="1.2" fill="#FFC93C"/>
+  <circle cx="12" cy="12" r="4.4" fill="#FFC93C"/><circle cx="12" cy="12" r="1.6" fill="#E0A800" opacity="0.6"/></svg>`;
+
+let toastTimer = 0;
+function showToast(text){
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function confetti(n = 70){
+  const colors = ['#6C5CE7','#16A3A0','#FF6B4A','#FFC93C','#FF5D9E','#2D9CDB'];
+  for(let i=0;i<n;i++){
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (2 + Math.random()*2) + 's';
+    d.style.animationDelay = Math.random()*0.6 + 's';
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 5000);
+  }
+}
+function bump(id){ const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+/* ================= Майстерня: сорочка карток і стіл ================= */
+// Нейрончики з усіх ігор складаються в скарбничку (store.total). За неї відкриваються нові терміни (TERM_AT),
+// сорочки карток і столи: at — скільки нейрончиків потрібно. Гра на «Легко» дає приблизно 60–100 нейрончиків.
+// Сорочка — SVG 80×100 (картка 4:5). Без градієнтів: їхній id мусив би бути один на сторінку,
+// а перша копія лежить у прихованому екрані й тоді не малюється ніде
+const svgBack = inner=>`<svg viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
+const qmark = (fill, ring, bg = 'none')=>`<circle cx="40" cy="50" r="18" fill="${bg}" stroke="${ring}" stroke-width="4"/>
+  <path d="M33.5 44.5a6.5 6.5 0 1 1 9.8 5.6c-2.3 1.3-3.3 2.6-3.3 5" fill="none" stroke="${fill}" stroke-width="4.6" stroke-linecap="round"/><circle cx="40" cy="62" r="2.9" fill="${fill}"/>`;
+const BACKS = [
+  { id:'classic', name:'Класика', at:0, svg:svgBack(`<rect width="80" height="100" fill="#16A3A0"/>
+    <g fill="rgba(255,255,255,.1)"><circle cx="12" cy="14" r="3"/><circle cx="68" cy="14" r="3"/><circle cx="12" cy="86" r="3"/><circle cx="68" cy="86" r="3"/></g>
+    <rect x="6" y="6" width="68" height="88" rx="9" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.5"/>${qmark('#fff', '#fff')}`) },
+  { id:'notebook', name:'Зошит', at:60, svg:svgBack(`<rect width="80" height="100" fill="#FDFCF7"/>
+    <path d="${Array.from({ length:12 }, (_, i)=>`M${i * 8 + 4} 0V100`).join('')}${Array.from({ length:14 }, (_, i)=>`M0 ${i * 8 + 2}H80`).join('')}" stroke="rgba(45,156,219,.3)" stroke-width=".8"/>
+    <path d="M66 0V100" stroke="rgba(232,69,60,.55)" stroke-width="1.6"/>${qmark('#6C5CE7', '#6C5CE7', '#fff')}`) },
+  { id:'chip', name:'Мікросхема', at:140, svg:svgBack(`<rect width="80" height="100" fill="#1E6B4F"/>
+    <g stroke="#E0B84C" stroke-width="2" fill="none" stroke-linecap="round"><path d="M28 38L14 24V6M52 38L66 24V6M28 62L14 76V94M52 62L66 76V94M24 50H4M56 50H76M40 34V12M40 66V88"/></g>
+    <g fill="#E0B84C"><circle cx="14" cy="6" r="3"/><circle cx="66" cy="6" r="3"/><circle cx="14" cy="94" r="3"/><circle cx="66" cy="94" r="3"/><circle cx="4" cy="50" r="3"/><circle cx="76" cy="50" r="3"/><circle cx="40" cy="12" r="3"/><circle cx="40" cy="88" r="3"/></g>
+    <rect x="24" y="34" width="32" height="32" rx="4" fill="#1B1B3A" stroke="#E0B84C" stroke-width="2"/>
+    <text x="40" y="56" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="17" fill="#E0B84C">?</text>`) },
+  { id:'stars', name:'Зорі', at:260, svg:svgBack(`<rect width="80" height="100" fill="#1B1340"/><circle cx="26" cy="28" r="46" fill="#3A2A6E" opacity=".55"/><circle cx="26" cy="28" r="26" fill="#4A3A86" opacity=".45"/>
+    <g fill="#fff">${[[10,12,1.2],[26,8,.8],[62,10,1.4],[72,30,.9],[8,40,.9],[70,64,1.2],[14,74,1.3],[36,90,.9],[60,88,1],[48,22,.7],[22,58,.7]].map(([x, y, r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
+    <path d="M47 31a19 19 0 1 0 0 38a24 24 0 0 1 0-38z" fill="#FFC93C"/><path d="M58 44l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z" fill="#FFC93C"/>`) },
+  { id:'binary', name:'Двійковий код', at:400, svg:svgBack(`<rect width="80" height="100" fill="#10131F"/>
+    <g font-family="Consolas, monospace" font-weight="700" font-size="9" fill="#3DDC84">${Array.from({ length:9 }, (_, r)=>`<text x="4" y="${r * 11 + 10}" opacity="${(.15 + ((r * 7) % 5) * .07).toFixed(2)}" letter-spacing="2">${['10110100', '01101011', '11010010', '00101101', '10011010', '01110110', '11001001', '00110111', '10100110'][r]}</text>`).join('')}</g>
+    ${qmark('#3DDC84', '#3DDC84', '#10131F')}`) },
+  { id:'rainbow', name:'Веселка', at:560, svg:svgBack(`<rect width="80" height="100" fill="#FF6B4A"/>
+    <g transform="rotate(-30 40 50)">${['#FF6B4A', '#FF9F43', '#FFC93C', '#3DBE6B', '#16A3A0', '#2D9CDB', '#6C5CE7', '#FF5D9E'].map((c, i)=>`<rect x="-40" y="${i * 18 - 30}" width="160" height="18" fill="${c}"/>`).join('')}</g>
+    ${qmark('#6C5CE7', '#fff', '#fff')}`) },
+  { id:'pixels', name:'Пікселі', at:750, svg:svgBack(`<rect width="80" height="100" fill="#2D9CDB"/>
+    <path d="${Array.from({ length:11 }, (_, i)=>`M${i * 8} 0V100`).join('')}${Array.from({ length:13 }, (_, i)=>`M0 ${i * 8 + 2}H80`).join('')}" stroke="rgba(255,255,255,.15)" stroke-width=".8"/>
+    <g fill="#E8453C">${['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].flatMap((row, r)=>[...row].map((v, c)=>v === '1' ? `<rect x="${c * 8 + 12}" y="${r * 8 + 26}" width="8" height="8"/>` : '')).join('')}</g>
+    <rect x="20" y="34" width="4" height="4" fill="#fff" opacity=".8"/>`) },
+  { id:'gold', name:'Золота', at:950, svg:svgBack(`<rect width="80" height="100" fill="#E0A800"/><path d="M0 0H52L0 64z" fill="#FFD24C"/><path d="M80 100H34L80 40z" fill="#F2BE2A"/>
+    <rect x="5" y="5" width="70" height="90" rx="8" fill="none" stroke="#FFF4D6" stroke-width="2"/><rect x="9" y="9" width="62" height="82" rx="6" fill="none" stroke="#B07F00" stroke-width="1"/>
+    <path d="M40 30l6.2 12.6 13.9 2-10 9.8 2.4 13.8L40 61.7l-12.5 6.5 2.4-13.8-10-9.8 13.9-2z" fill="#FFF4D6" stroke="#B07F00" stroke-width="2" stroke-linejoin="round"/>`) },
+];
+// Стіл — тло під картками (CSS)
+const TABLES = [
+  { id:'desk',  name:'Парта',        at:0,   css:'repeating-linear-gradient(90deg, rgba(150,90,30,.07) 0 3px, transparent 3px 31px), linear-gradient(#EFD2A8, #DDB27E)' },
+  { id:'felt',  name:'Зелене сукно', at:100, css:'radial-gradient(circle at 50% 35%, #2E9A62, #136140)' },
+  { id:'sky',   name:'Небо',         at:200, css:'radial-gradient(ellipse 22% 9% at 14% 20%, rgba(255,255,255,.9) 60%, transparent 62%), radial-gradient(ellipse 26% 10% at 84% 74%, rgba(255,255,255,.85) 60%, transparent 62%), radial-gradient(ellipse 16% 7% at 62% 12%, rgba(255,255,255,.75) 60%, transparent 62%), linear-gradient(#4FB3EE, #D9F2FF)' },
+  { id:'sea',   name:'Море',         at:330, css:'radial-gradient(circle at 30% 70%, rgba(255,255,255,.22) 0 5px, transparent 6px) 0 0 / 70px 80px, radial-gradient(circle at 70% 30%, rgba(255,255,255,.16) 0 3px, transparent 4px) 0 0 / 50px 60px, linear-gradient(#1FA2B8, #0B3D5C)' },
+  { id:'code',  name:'Код',          at:480, css:'linear-gradient(rgba(61,220,132,.09) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(61,220,132,.09) 1px, transparent 1px) 0 0 / 24px 24px, #10131F' },
+  { id:'space', name:'Космос',       at:650, css:'radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1.6px) 0 0 / 47px 53px, radial-gradient(circle, rgba(255,255,255,.55) 1px, transparent 1.6px) 13px 21px / 71px 61px, radial-gradient(circle at 30% 30%, #3A2A6E, #120C2E)' },
+  { id:'candy', name:'Цукерки',      at:850, css:'repeating-linear-gradient(-45deg, #FFE3EE 0 22px, #FFF4F8 22px 44px)' },
+];
+const SHOP = { back:BACKS, table:TABLES };
+const SHOP_NAME = { back:'Сорочка', table:'Стіл' };
+const isOpen = (x, total = store.total)=>total >= x.at;
+const chosen = kind=>{ const list = SHOP[kind], x = list.find(x=>x.id === store[kind]); return x && isOpen(x) ? x : list[0]; };
+const thumb = (kind, x)=>kind === 'back' ? `<span class="thumb back">${x.svg}</span>` : `<span class="thumb table" style="background:${x.css}"></span>`;
+
+// Картка гри (і її копія для прев'ю): лицем — малюнок або назва
+function frontHTML(it, face){
+  if(face === 'pic') return `<span class="face front pic">${pic(it.id)}</span>`;
+  return `<span class="face front word" data-len="${longest(it.card)}">${esc(it.card)}</span>`;
+}
+// Найдовший шматок назви, який не можна перенести: за ним рахується розмір шрифту на картці
+const longest = s=>Math.max(...s.split(/[\s­-]+/).map(x=>x.length));
+const cardHTML = (it, face, up, i)=>`<button type="button" class="mcard${up ? ' up' : ''}"${i === undefined ? ' tabindex="-1"' : ` data-i="${i}" aria-label="Картка ${i + 1}"`}>
+  <span class="inner"><span class="face back">${chosen('back').svg}</span>${frontHTML(it, face)}</span></button>`;
+
+function renderPreview(){
+  const prev = $('gPrev');
+  prev.style.background = chosen('table').css;
+  prev.innerHTML = cardHTML(ITEM.mouse, 'pic', false) + cardHTML(ITEM.mouse, 'pic', true) + cardHTML(ITEM.mouse, 'word', true);
+}
+
+// Довідка для вчителя під грою: які налаштування діють
+function updateTeacherNote(){
+  const notes = [BOOST && 'складніші рівні', !soundOn && 'без звуку'].filter(Boolean);
+  const text = notes.length ? 'Налаштування вчителя: ' + notes.join(' · ') : '';
+  document.querySelectorAll('.teacher-note').forEach(n=>n.textContent = text);
+}
+
+/* ================= Колекція ================= */
+const isOpenItem = it=>store.total >= it.at;
+const gotCount = level=>levelItems(level).filter(it=>store.col[it.id]).length;
+function citemHTML(it){
+  const n = store.col[it.id];
+  if(n) return `<button type="button" class="citem" data-item="${it.id}">${n > 1 ? `<span class="cnt">×${n}</span>` : ''}${pic(it.id)}${esc(it.w)}</button>`;
+  if(isOpenItem(it)) return `<button type="button" class="citem open" data-item="${it.id}" title="Ще не знайдено">${pic(it.id)}?</button>`;
+  return `<div class="citem locked" title="Відкриється за ${it.at} нейрончиків"><span class="lock">🔒</span><small>${NEURON} ${it.at}</small></div>`;
+}
+function renderCollection(){
+  $('colCount').textContent = `Зібрано ${colSize(store)} з ${ITEMS.length}`;
+  $('colBody').innerHTML = Object.entries(LEVELS).map(([id, L])=>{
+    const list = levelItems(id);
+    return `<div class="col-level"><h4>${L.ico} ${L.name} · ${L.theme} · ${gotCount(id)} з ${list.length}</h4><div class="col-grid">${list.map(citemHTML).join('')}</div></div>`;
+  }).join('');
+}
+function openCollection(){
+  renderCollection();
+  $('colDetail').hidden = true;
+  $('colList').hidden = false;
+  $('colOverlay').classList.add('show');
+}
+function showDetail(it){
+  $('colDetail').innerHTML = `<div class="detail">${pic(it.id)}<div>
+    <h3>${esc(it.w)}</h3><p>${esc(it.d)}</p>
+    <div class="meta">${LEVELS[it.level].ico} ${LEVELS[it.level].name} · знайдено ${timesWord(store.col[it.id])}</div>
+    <div class="detail-btns"><button type="button" class="btn btn-ghost btn-small" data-back>← Уся колекція</button></div>
+  </div></div>`;
+  $('colList').hidden = true;
+  $('colDetail').hidden = false;
+}
+$('colBody').addEventListener('click', e=>{
+  const b = e.target.closest('[data-item]');
+  if(!b) return;
+  const it = ITEM[b.dataset.item];
+  if(store.col[it.id]) showDetail(it);
+  else showToast(`Цей предмет ще не знайдено. Шукай його на рівні «${LEVELS[it.level].name}»!`);
+});
+$('colDetail').addEventListener('click', e=>{
+  if(e.target.closest('[data-back]')){ $('colDetail').hidden = true; $('colList').hidden = false; }
+});
+$('colClose').addEventListener('click', ()=>$('colOverlay').classList.remove('show'));
+$('colOverlay').addEventListener('click', e=>{ if(e.target === $('colOverlay')) $('colOverlay').classList.remove('show'); });
+$('colBtn').addEventListener('click', ()=>{ if(!player){ openNameModal(true); return; } openCollection(); });
+$('colOpen').addEventListener('click', openCollection);
+
+/* ================= Екрани ================= */
+function showScreen(id){
+  for(const s of ['setup', 'game', 'result']) $(s).hidden = s !== id;
+  $('main').classList.toggle('wide', id === 'game');
+  window.scrollTo(0, 0);
+}
+
+function renderSetup(){
+  $('levels').innerHTML = Object.entries(LEVELS).map(([id, L])=>{
+    const b = store.best[id], sample = levelItems(id)[id === 'easy' ? 3 : id === 'mid' ? 7 : 8];
+    const cards = `<span>${pic(sample.id)}</span>` + (L.words ? `<span class="w">${esc(sample.w)}</span>` : `<span>${pic(sample.id)}</span>`);
+    return `<button type="button" class="level" data-level="${id}">
+      <span class="lv-ico">${L.ico}</span>
+      <span class="lv-name">${L.name}</span>
+      <span class="lv-theme">${L.theme}</span>
+      <span class="lv-cards">${cards}</span>
+      <span class="lv-info">${L.pairs * 2} карток · ${L.words ? 'малюнок і назва' : 'однакові малюнки'} · 🎒 ${gotCount(id)} з ${levelItems(id).length}</span>
+      <span class="lv-best${b ? ' got' : ''}">${b ? `Рекорд: ${movesWord(b.moves)} · ${'★'.repeat(b.stars) + '☆'.repeat(3 - b.stars)}` : 'Ще не грали'}</span>
+    </button>`;
+  }).join('');
+  const got = Object.keys(store.col).filter(id=>ITEM[id]);
+  $('colStripN').textContent = `${got.length} з ${ITEMS.length}`;
+  $('colThumbs').innerHTML = got.slice(-10).reverse().map(pic).join('');
+  renderGarage();
+  $('stickerCount').textContent = `${STICKERS.filter(st=>store.stickers[st.id]).length} з ${STICKERS.length}`;
+  $('stickersLevel').innerHTML = STICKERS.filter(st=>st.kind === 'level').map(stickerHTML).join('');
+  $('stickersGame').innerHTML = STICKERS.filter(st=>st.kind !== 'level').map(stickerHTML).join('');
+}
+$('levels').addEventListener('click', e=>{
+  const b = e.target.closest('[data-level]');
+  if(b) start(b.dataset.level);
+});
+
+// Наліпка: отримана — кольорова, ще ні — сіра; клацання підказує, за що її дають
+const stickerHTML = st=>`<span class="sticker${store.stickers[st.id] ? '' : ' no'}" data-st="${st.id}" title="${esc(st.how)}"><span class="st-ico"><span>${st.ico}</span></span>${esc(st.name)}</span>`;
+document.addEventListener('click', e=>{
+  const st = STICKERS.find(st=>st.id === e.target.closest('[data-st]')?.dataset.st);
+  if(st) showToast(`${st.ico} ${st.how}`);
+});
+
+// Що відкриється наступним: оформлення чи новий термін
+function nextUnlock(){
+  const shop = Object.entries(SHOP).flatMap(([kind, list])=>list.filter(x=>!isOpen(x)).map(x=>({ at:x.at, name:`${SHOP_NAME[kind].toLowerCase()} «${x.name}»` })));
+  const terms = ITEMS.filter(it=>!isOpenItem(it)).map(it=>({ at:it.at, name:`новий термін рівня «${LEVELS[it.level].name}»` }));
+  return [...shop, ...terms].sort((a, b)=>a.at - b.at)[0];
+}
+const pickHTML = (kind, x)=>{
+  const open = isOpen(x);
+  return `<button type="button" class="pick${x === chosen(kind) ? ' on' : ''}" data-kind="${kind}" data-id="${x.id}" ${open ? '' : 'disabled'} title="${open ? x.name : `Відкриється за ${x.at} нейрончиків`}">
+    ${thumb(kind, x)}<span>${open ? '' : '🔒 '}${x.name}</span>${open ? '' : `<small>${NEURON} ${x.at}</small>`}</button>`;
+};
+function renderGarage(){
+  $('bank').innerHTML = `${NEURON} ${neuronsWord(store.total)}`;
+  const next = nextUnlock();
+  $('nextGoal').textContent = next ? `Далі відкриється ${next.name} — ще ${neuronsWord(next.at - store.total)}` : 'Усе вже відкрито!';
+  $('backPicks').innerHTML = BACKS.map(x=>pickHTML('back', x)).join('');
+  $('tablePicks').innerHTML = TABLES.map(x=>pickHTML('table', x)).join('');
+  renderPreview();
+}
+$('garage').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-kind]');
+  if(!b || b.disabled) return;
+  store[b.dataset.kind] = b.dataset.id;
+  save();
+  SFX.click();
+  renderGarage();
+  renderPlayerBtn();
+});
+
+/* ================= Гравці ================= */
+const nameOverlay = $('nameOverlay'), profileOverlay = $('profileOverlay');
+function renderPlayerBtn(){
+  $('playerAv').innerHTML = chosen('back').svg;
+  $('playerName').textContent = player || 'Гравець';
+}
+function openNameModal(required){
+  $('nameCancel').hidden = required;
+  const names = Object.keys(db.players).sort((a, b)=>a.localeCompare(b, 'uk'));
+  $('knownPlayers').innerHTML = names.length
+    ? `<span class="note-small" style="width:100%; margin:0">Уже грали на цьому комп'ютері — обери себе:</span>` +
+      names.map(n=>`<button type="button" class="chip-btn" data-n="${esc(n)}">👤 ${esc(n)}</button>`).join('')
+    : '';
+  $('nameInput').value = '';
+  $('nameErr').textContent = '';
+  nameOverlay.classList.add('show');
+  setTimeout(()=>$('nameInput').focus(), 50);
+}
+$('knownPlayers').addEventListener('click', e=>{ const b = e.target.closest('[data-n]'); if(b) enterGame(b.dataset.n); });
+$('nameForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const n = $('nameInput').value.trim().replace(/\s+/g, ' ');
+  if(n.length < 2){ $('nameErr').textContent = 'Введи своє ім\'я (хоча б 2 літери).'; $('nameInput').focus(); return; }
+  enterGame(n);
+});
+$('nameCancel').addEventListener('click', ()=>nameOverlay.classList.remove('show'));
+// Акаунт: учень увійшов. Якщо в цій грі в нього ще нічого немає, а на комп'ютері є гравці з часів до акаунта,
+// пропонуємо забрати свій прогрес (забраний гравець зникає зі списку, щоб його не забрав ще хтось)
+function enterAccount(){
+  const me = ACC.user.label, saved = ACC.get(STORE_KEY);
+  const begin = p=>{ db = { current:me, players:{ [me]:p || newProfile() } }; enterGame(me); };
+  const names = Object.keys(legacy.players).sort((a, b)=>a.localeCompare(b, 'uk'));
+  if(saved || ACC.user.guest || !names.length){ begin(saved); return; }
+  $('nameTitle').textContent = 'Ти вже грав на цьому пристрої?';
+  nameOverlay.querySelector('.sub').textContent = 'Обери своє ім\'я, щоб забрати свої нейрончики, колекцію й наліпки.';
+  $('nameForm').hidden = true;
+  $('nameCancel').hidden = true;
+  $('nameErr').textContent = '';
+  $('knownPlayers').innerHTML = names.map(n=>`<button type="button" class="chip-btn" data-claim="${esc(n)}">👤 ${esc(n)}</button>`).join('') +
+    `<button type="button" class="btn btn-ghost btn-small" data-new style="width:100%">Ні, почати спочатку</button>`;
+  $('knownPlayers').querySelectorAll('[data-claim]').forEach(b=>b.addEventListener('click', ()=>{
+    const p = legacy.players[b.dataset.claim];
+    delete legacy.players[b.dataset.claim];
+    if(legacy.current === b.dataset.claim) legacy.current = null;
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(legacy)); }catch(e){}
+    begin(p);
+  }));
+  $('knownPlayers').querySelector('[data-new]').addEventListener('click', ()=>begin(null));
+  nameOverlay.classList.add('show');
+}
+// Дані змінилися з іншого пристрою (account.js уже звів їх із цими): підхоплюємо, не перериваючи гру
+ACC?.on('update', key=>{
+  if(!player || key !== STORE_KEY) return;
+  Object.assign(store, ACC.get(STORE_KEY));
+  renderPlayerBtn();
+  if(!G) renderSetup();
+});
+function enterGame(name){
+  loadPlayer(name);
+  nameOverlay.classList.remove('show');
+  profileOverlay.classList.remove('show');
+  renderPlayerBtn();
+  toSetup();
+}
+function renderProfile(){
+  if(ACC){
+    const u = ACC.user;
+    $('profTitle').textContent = 'Вхід';
+    $('addForm').hidden = true;
+    $('addErr').textContent = '';
+    // Сорочка картки — аватар: клік відкриває «Мої ігри» (account.js); кнопка під рядком — щоб діти її помітили
+    $('playerList').innerHTML = `<div class="pl-row me"><span class="pb-av" id="accAv" title="Мої ігри" style="cursor:pointer">${chosen('back').svg}</span>
+      <span class="pl-name">${esc(u.full)}<small>${u.guest ? 'граєш без входу: прогрес лише на цьому пристрої' : 'прогрес зберігається для всіх ігор і пристроїв'}</small></span>
+      <button type="button" class="btn btn-primary btn-small" id="logoutBtn">${u.guest ? 'Увійти' : 'Вийти'}</button></div>
+      <button type="button" class="btn btn-ghost btn-small" id="gamesBtn">🏅 Мої ігри</button>`;
+    $('logoutBtn').addEventListener('click', ()=>ACC.logout());
+    $('accAv').addEventListener('click', ()=>ACC.showGames());
+    $('gamesBtn').addEventListener('click', ()=>ACC.showGames());
+    return;
+  }
+  const names = Object.keys(db.players).sort((a, b)=>a === player ? -1 : b === player ? 1 : a.localeCompare(b, 'uk'));
+  $('playerList').innerHTML = names.map(n=>{
+    const p = db.players[n], me = n === player;
+    const back = BACKS.find(x=>x.id === p.back && x.at <= (p.total || 0)) || BACKS[0];
+    return `<div class="pl-row${me ? ' me' : ''}"><span class="pb-av">${back.svg}</span>
+      <span class="pl-name">${esc(n)}<small>${p.total || 0} нейрончиків · у колекції ${colSize({ col:p.col || {} })} з ${ITEMS.length} · наліпок ${Object.keys(p.stickers || {}).length}</small></span>
+      ${me ? '<span class="pl-you">це ти</span>' : `<button type="button" class="btn btn-primary btn-small" data-play="${esc(n)}">Грати</button>`}
+      <button type="button" class="pl-del" data-del="${esc(n)}" title="Видалити гравця">✕</button>
+    </div>`;
+  }).join('');
+  $('addInput').value = '';
+  $('addErr').textContent = '';
+}
+function openProfile(){
+  if(!player){ if(!ACC) openNameModal(true); return; }
+  if(G) toSetup();
+  renderProfile();
+  profileOverlay.classList.add('show');
+}
+function deletePlayer(name){
+  if(!confirm(`Видалити гравця «${name}» з цього комп'ютера разом із нейрончиками й колекцією?`)) return;
+  delete db.players[name];
+  if(name !== player){ save(); renderProfile(); return; }
+  const other = Object.keys(db.players)[0];
+  if(other){ enterGame(other); return; }
+  db.current = null;
+  save();
+  player = null;
+  store = newProfile();
+  renderPlayerBtn();
+  profileOverlay.classList.remove('show');
+  toSetup();
+  openNameModal(true);
+}
+$('playerList').addEventListener('click', e=>{
+  const play = e.target.closest('[data-play]'), del = e.target.closest('[data-del]');
+  if(play) enterGame(play.dataset.play);
+  if(del) deletePlayer(del.dataset.del);
+});
+$('addForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const n = $('addInput').value.trim().replace(/\s+/g, ' ');
+  if(n.length < 2){ $('addErr').textContent = 'Введи ім\'я (хоча б 2 літери).'; return; }
+  enterGame(n);
+});
+$('playerBtn').addEventListener('click', openProfile);
+$('profClose').addEventListener('click', ()=>profileOverlay.classList.remove('show'));
+
+/* ================= Гра ================= */
+let G = null;           // поточна гра
+let lastLevel = 'easy';
+
+// Які терміни лягають на стіл: спершу відкриті, але ще не знайдені, потім уже знайдені (повторення)
+function pickTerms(level, n){
+  const open = levelItems(level).filter(isOpenItem);
+  const fresh = shuffle(open.filter(it=>!store.col[it.id])), known = shuffle(open.filter(it=>store.col[it.id]));
+  return [...fresh, ...known].slice(0, n);
+}
+
+function start(levelId){
+  stopGame();
+  lastLevel = levelId;
+  store.level = levelId;
+  const L = LEVELS[levelId];
+  const terms = pickTerms(levelId, L.pairs);
+  // Кожен термін — дві картки: два малюнки або малюнок і назва
+  const cards = shuffle(terms.flatMap(it=>[{ it, face:'pic' }, { it, face:L.words ? 'word' : 'pic' }]));
+  G = { id:levelId, L, cards, open:[], moves:0, pairs:0, streak:0, bestStreak:0, slips:0, lucky:false, pts:0,
+        seen:new Set(), found:[], time:0, started:false, popup:false, phase:'play', missTimer:0, tick:0, last:0 };
+  G.cards.forEach(c=>c.state = 'down');
+  $('board').innerHTML = G.cards.map((c, i)=>cardHTML(c.it, c.face, false, i)).join('');
+  $('table').style.background = chosen('table').css;
+  $('pairs').textContent = 0;
+  $('pairsOf').textContent = `з ${L.pairs}`;
+  $('moves').textContent = 0;
+  $('time').textContent = '0:00';
+  updateStarsChip();
+  showScreen('game');
+  fit();
+  sizeWords();
+  G.tick = setInterval(tickTime, 250);
+}
+
+// Розмір карток під вікно: усі картки видно без прокрутки. Порівнюємо дві розкладки (ширшу й вищу) і беремо ту, де картки більші
+function fit(){
+  if(!G || $('game').hidden) return;
+  const n = G.cards.length, table = $('table');
+  const avW = Math.min($('main').clientWidth - 32, 1180);
+  const avH = Math.max(260, innerHeight - table.getBoundingClientRect().top - 18);
+  const pad = innerWidth < 520 ? 10 : 18, gap = innerWidth < 520 ? 8 : 14;
+  let best = null;
+  for(const cols of [3, 4, 5, 6, 7, 8]){
+    const rows = Math.ceil(n / cols);
+    if(rows * cols - n >= cols) continue;
+    const w = Math.min((avW - 2 * pad - gap * (cols - 1)) / cols, ((avH - 2 * pad - gap * (rows - 1)) / rows) * .8);
+    if(!best || w > best.w + .5 || (Math.abs(w - best.w) <= .5 && rows * cols - n < best.waste)) best = { cols, w, waste:rows * cols - n };
+  }
+  const cw = Math.floor(Math.max(56, Math.min(best.w, 170)));
+  table.style.setProperty('--cw', cw + 'px');
+  table.style.setProperty('--cols', best.cols);
+  table.style.setProperty('--pad', pad + 'px');
+  table.style.setProperty('--gap', gap + 'px');
+  sizeWords();
+}
+window.addEventListener('resize', fit);
+// Шрифт назви на картці: найдовший шматок назви вміщається в ширину картки
+function sizeWords(){
+  const cw = parseFloat(getComputedStyle($('table')).getPropertyValue('--cw')) || 110;
+  document.querySelectorAll('#board .front.word').forEach(el=>{
+    const len = +el.dataset.len;
+    el.style.fontSize = Math.max(10, Math.min(cw * .2, cw * .84 / (len * .56))).toFixed(1) + 'px';
+  });
+}
+
+function tickTime(){
+  if(!G || G.phase !== 'play') return;
+  const now = performance.now();
+  if(G.started && !G.popup && !document.hidden) G.time += (now - G.last) / 1000;
+  G.last = now;
+  $('time').textContent = fmtTime(G.time);
+}
+function updateStarsChip(){
+  // Скільки зірок буде, якщо всі решта пар знайти без промаху
+  const left = G.L.pairs - G.pairs - (G.open.length === 2 && G.cards[G.open[0]].it === G.cards[G.open[1]].it ? 1 : 0);
+  $('starsChip').innerHTML = starsText(starsFor(G.moves + Math.max(0, left), G.L.pairs));
+}
+
+function flipDown(){
+  clearTimeout(G.missTimer);
+  for(const i of G.open){
+    G.cards[i].state = 'down';
+    const el = cardEl(i);
+    el.classList.remove('up', 'miss');
+  }
+  G.open = [];
+}
+const cardEl = i=>$('board').querySelector(`[data-i="${i}"]`);
+
+function clickCard(i){
+  if(!G || G.phase !== 'play' || G.popup) return;
+  const c = G.cards[i];
+  if(c.state !== 'down') return;
+  if(G.open.length === 2) flipDown();   // дві різні картки ще відкриті — клацання одразу їх закриває
+  if(!G.started){ G.started = true; G.last = performance.now(); }
+  // Чи бачив учень раніше пару до першої картки ходу: тоді він міг би її згадати (для «Слонячої пам'яті»)
+  const partnerSeen = G.open.length === 0 && G.cards.some((x, j)=>j !== i && x.it === c.it && x.state === 'down' && G.seen.has(j));
+  c.state = 'up';
+  cardEl(i).classList.add('up');
+  SFX.flip();
+  G.open.push(i);
+  if(G.open.length === 1){ G.knewPartner = partnerSeen; G.seen.add(i); return; }
+  G.seen.add(i);
+  G.moves++;
+  $('moves').textContent = G.moves;
+  const [a, b] = G.open.map(j=>G.cards[j]);
+  if(a.it === b.it) matched();
+  else missed();
+  updateStarsChip();
+}
+
+function matched(){
+  const [i, j] = G.open, it = G.cards[i].it;
+  G.open = [];
+  G.cards[i].state = G.cards[j].state = 'gone';
+  if(G.moves === 1) G.lucky = true;
+  G.streak++;
+  G.bestStreak = Math.max(G.bestStreak, G.streak);
+  G.pairs++;
+  // Предмет іде в колекцію одразу: навіть якщо учень вийде до кінця гри, знайдене лишається
+  const isNew = !store.col[it.id];
+  store.col[it.id] = (store.col[it.id] || 0) + 1;
+  save();
+  const pts = G.L.pts + (isNew ? NEW_PTS : 0) + (G.streak > 1 ? STREAK_PTS : 0);
+  G.pts += pts;
+  G.found.push({ it, isNew });
+  $('pairs').textContent = G.pairs;
+  bump('pairsChip');
+  SFX.match(G.streak);
+  cardEl(i).classList.add('match'); cardEl(j).classList.add('match');
+  G.popup = true;   // поки картки світяться й видно віконце, клацання по столу не діють, а годинник стоїть
+  setTimeout(()=>{
+    if(!G || G.phase !== 'play') return;
+    cardEl(i).classList.add('gone'); cardEl(j).classList.add('gone');
+    setTimeout(()=>showFind(it, isNew, pts), 260);
+  }, 520);
+}
+function missed(){
+  if(G.knewPartner) G.slips++;
+  G.streak = 0;
+  for(const i of G.open) cardEl(i).classList.add('miss');
+  SFX.miss();
+  G.missTimer = setTimeout(()=>{ if(G && G.open.length === 2) flipDown(); }, MISS_SHOW);
+}
+
+// Віконце знайденого предмета: малюнок, назва, опис. Закривається кнопкою «Далі», Enter, Пробілом чи Esc
+function showFind(it, isNew, pts){
+  if(!G) return;
+  const last = G.pairs === G.L.pairs;
+  $('findPic').innerHTML = pic(it.id);
+  $('findName').textContent = it.w;
+  $('findDesc').textContent = it.d;
+  $('findTags').innerHTML = (isNew ? '<span class="tag new">нове в колекції!</span>' : `<span class="tag cnt">знайдено ${timesWord(store.col[it.id])}</span>`)
+    + `<span class="tag pts">+${pts} ${NEURON}</span>` + (G.streak > 1 ? `<span class="tag streak">🔥 ${G.streak} пари поспіль</span>` : '');
+  $('findNext').textContent = last ? 'Підсумок ▶' : 'Далі ▶';
+  $('findOverlay').classList.add('show');
+  if(isNew) sparkle();
+  setTimeout(()=>$('findNext').focus(), 30);
+}
+function closeFind(){
+  if(!$('findOverlay').classList.contains('show')) return;
+  $('findOverlay').classList.remove('show');
+  if(!G) return;
+  SFX.next();
+  G.popup = false;
+  G.last = performance.now();
+  if(G.pairs === G.L.pairs) finish();
+  else cardEl(G.cards.findIndex(c=>c.state === 'down'))?.focus({ preventScroll:true });
+}
+$('findNext').addEventListener('click', closeFind);
+$('findOverlay').addEventListener('click', e=>{ if(e.target === $('findOverlay')) closeFind(); });
+
+function stopGame(){
+  if(!G) return;
+  clearInterval(G.tick);
+  clearTimeout(G.missTimer);
+  G.phase = 'stopped';
+  $('findOverlay').classList.remove('show');
+}
+
+// Кінець гри: усі пари знайдено. Зірки — за кількість ходів (starsFor)
+function finish(){
+  G.phase = 'end';
+  clearInterval(G.tick);
+  const g = G;
+  const stars = starsFor(g.moves, g.L.pairs);
+  const pts = g.pts + stars * STAR_PTS;
+  const time = Math.round(g.time);
+  const prev = store.best[g.id];
+  const record = !prev || g.moves < prev.moves || (g.moves === prev.moves && time < prev.time);
+  if(record) store.best[g.id] = { moves:g.moves, time, stars:Math.max(stars, prev?.stars || 0) };
+  else if(stars > prev.stars) prev.stars = stars;
+  const before = store.total;
+  store.total += pts;
+  store.rounds++;
+  if(store.lastDay !== today()){ store.lastDay = today(); store.days = (store.days || 0) + 1; }
+  const opened = Object.entries(SHOP).flatMap(([kind, list])=>list.filter(x=>x.at > before && isOpen(x)).map(x=>({ kind, x })));
+  const newTerms = ITEMS.filter(it=>it.at > before && isOpenItem(it));
+  const run = { level:g.id, stars, time, bestStreak:g.bestStreak, slips:g.slips, lucky:g.lucky };
+  const earned = STICKERS.filter(st=>!store.stickers[st.id] && st.test(run, store));
+  earned.forEach(st=>store.stickers[st.id] = 1);
+  save();
+  window.Account?.played();   // раунд завершено — у «Мої ігри» (account.js сам не рахує вдруге)
+
+  $('resEmoji').textContent = stars === 3 ? '🏆' : '🎉';
+  $('resTitle').textContent = stars === 3 ? 'Чудова пам\'ять!' : 'Усі пари знайдено!';
+  $('resStars').innerHTML = starsText(stars);
+  $('resScore').innerHTML = `${NEURON} +${neuronsWord(pts)}`;
+  $('resRecord').textContent = record && prev ? '🏆 Новий рекорд!' : stars < 3 ? `Три зірки — якщо впораєшся за ${movesWord(2 * g.L.pairs - 1)}. Спробуй ще!` : '';
+  $('resFound').innerHTML = g.found.map(({ it, isNew })=>
+    `<div class="citem">${isNew ? '<span class="new-tag">нове!</span>' : ''}${pic(it.id)}${esc(it.w)}</div>`).join('');
+  $('resList').innerHTML = [
+    ['Рівень', `${g.L.ico} ${g.L.name}`],
+    ['Ходів', `${g.moves} (менше не буває: ${g.L.pairs})`],
+    ['Час', fmtTime(time)],
+    ['Найбільше пар поспіль', g.bestStreak],
+    ['Забув, де лежала картка', timesWord(g.slips)],
+    ['У скарбничці', neuronsWord(store.total)],
+  ].map(([k, v])=>`<li><span>${k}</span><b>${v}</b></li>`).join('');
+  const termsBy = lv=>newTerms.filter(it=>it.level === lv).length;
+  $('resUnlock').innerHTML = (opened.length ? `<div class="unlock"><b>🔓 Відкрито в майстерні!</b><div class="unlock-list">${opened.map(({ kind, x })=>
+    `<span class="unlock-item">${thumb(kind, x)}${SHOP_NAME[kind]}: ${x.name}</span>`).join('')}</div></div>` : '')
+    + (newTerms.length ? `<div class="unlock"><b>🔓 Нові терміни!</b><div class="unlock-list">${Object.keys(LEVELS).filter(termsBy).map(lv=>
+      `<span class="unlock-item">${LEVELS[lv].ico} ${LEVELS[lv].name}: ${termsBy(lv)}</span>`).join('')}</div></div>` : '')
+    + (earned.length ? `<div class="unlock"><b>🎉 ${earned.length > 1 ? 'Нові наліпки' : 'Нова наліпка'}!</b><div class="unlock-list">${earned.map(stickerHTML).join('')}</div></div>` : '');
+  if(opened.length || newTerms.length || earned.length) sparkle(1.2);
+
+  if(stars === 3 || (record && prev)){ popper(); bigFanfare(.1); confetti(stars === 3 ? 160 : 90); }
+  else fanfare();
+  renderSetup();
+  showScreen('result');
+}
+
+function toSetup(){ stopGame(); G = null; renderSetup(); showScreen('setup'); }
+
+/* ================= Миша, клавіші ================= */
+$('board').addEventListener('click', e=>{
+  const b = e.target.closest('[data-i]');
+  if(b) clickCard(+b.dataset.i);
+});
+document.addEventListener('keydown', e=>{
+  if(e.ctrlKey && e.altKey && e.code === 'KeyZ'){ e.preventDefault(); setSound(!soundOn); return; }
+  if(e.ctrlKey && e.altKey && e.code === 'KeyB'){ e.preventDefault(); toggleBoost(); return; }
+  if($('findOverlay').classList.contains('show') && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')){
+    e.preventDefault(); closeFind(); return;
+  }
+  // Стрілки переводять фокус між картками: грати можна й без миші (Enter чи Пробіл перевертає)
+  if(G && !$('game').hidden && /^Arrow/.test(e.code) && !document.querySelector('.overlay.show')){
+    const cards = [...$('board').querySelectorAll('[data-i]')], cur = cards.indexOf(document.activeElement);
+    const cols = +getComputedStyle($('table')).getPropertyValue('--cols') || 4;
+    const step = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-cols, ArrowDown:cols }[e.code];
+    let k = cur < 0 ? 0 : cur + step;
+    while(k >= 0 && k < cards.length && cards[k].classList.contains('gone')) k += Math.sign(step);
+    if(k >= 0 && k < cards.length){ e.preventDefault(); cards[k].focus(); }
+  }
+});
+$('exitBtn').addEventListener('click', toSetup);
+$('againBtn').addEventListener('click', ()=>start(lastLevel));
+$('levelsBtn').addEventListener('click', toSetup);
+
+/* ================= Повний екран ================= */
+const fsBtn = $('fsBtn');
+const isFull = ()=>!!document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches
+  || (innerWidth >= screen.width - 2 && innerHeight >= screen.height - 2);
+function updateFsBtn(){
+  const full = isFull();
+  fsBtn.classList.toggle('full', full);
+  fsBtn.title = full ? 'Звичайне вікно (F11)' : 'На весь екран (F11)';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
+}
+fsBtn.addEventListener('click', ()=>{
+  fsBtn.blur();
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else if(isFull()) showToast('Щоб вийти з повного екрана, натисни F11');
+  else document.documentElement.requestFullscreen().catch(()=>{});
+});
+document.addEventListener('fullscreenchange', ()=>{ updateFsBtn(); fit(); });
+window.addEventListener('resize', updateFsBtn);
+fsBtn.hidden = !document.fullscreenEnabled;
+updateFsBtn();
+
+/* ================= Запуск ================= */
+// Прихований перемикач звуку: ?zvuk=klas (зі звуком) або ?zvuk=tykho (без звуку), параметр одразу зникає з адреси; чи Ctrl+Alt+Z
+{
+  const q = new URLSearchParams(location.search), z = q.get('zvuk');
+  if(z === 'klas' || z === 'tykho'){
+    q.delete('zvuk');
+    const rest = q.toString().replace(/=(?=&|$)/g, '');
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    setSound(z === 'klas');
+  }
+}
+// Ctrl+Alt+B: складніші рівні увімкнути або вимкнути. Нейрончики й колекція в режимах окремі, тож сторінка перезавантажується.
+// ?boost з адреси прибираємо, інакше він знову ввімкне режим
+function toggleBoost(){
+  try{
+    localStorage.setItem(BOOST_KEY, BOOST ? 'off' : 'on');
+    sessionStorage.setItem(BOOST_KEY + '-toast', '1');
+  }catch(e){ showToast('Не вдалося зберегти налаштування'); return; }
+  const q = new URLSearchParams(location.search);
+  q.delete('boost');
+  const rest = q.toString().replace(/=(?=&|$)/g, '');
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  location.reload();
+}
+try{
+  if(sessionStorage.getItem(BOOST_KEY + '-toast')){
+    sessionStorage.removeItem(BOOST_KEY + '-toast');
+    showToast(BOOST ? 'Складніші рівні' : 'Звичайні рівні');
+  }
+}catch(e){}
+updateTeacherNote();
+if(!ACC && db.current && db.players[db.current]) loadPlayer(db.current);
+renderPlayerBtn();
+renderSetup();
+if(ACC) ACC.ready(enterAccount);
+else if(!player) openNameModal(true);
+// Офлайн: обробник sw.js зберігає гру в браузері, щоб вона відкривалась без інтернету
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
