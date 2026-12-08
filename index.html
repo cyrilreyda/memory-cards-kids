@@ -236,9 +236,6 @@
   .citem svg{width:56px; height:56px; flex-shrink:0;}
   .citem.open{background:var(--bg); border-style:dashed; color:var(--ink-soft);}
   .citem.open svg{filter:brightness(0); opacity:.12;}
-  .citem.locked{background:var(--bg); border-style:dashed; color:var(--ink-soft); cursor:default;}
-  .citem.locked:hover{transform:none; border-color:var(--line);}
-  .citem .lock{font-size:26px; line-height:56px; height:56px; opacity:.5;}
   .citem small{font-family:'Nunito Sans',sans-serif; font-size:11.5px; font-weight:700; color:#8A6200;}
   .citem .cnt{position:absolute; top:4px; right:6px; font-family:'Nunito Sans',sans-serif; font-size:11px; font-weight:800; color:var(--ink-soft);}
   .detail{display:flex; gap:18px; align-items:center; margin-top:14px;}
@@ -857,7 +854,7 @@
 
 <script>
 /* ================= Налаштування ================= */
-// ?boost — складніші рівні для сильнішого класу: більше карток, і на всіх рівнях пара — малюнок і назва.
+// ?boost — складніші рівні для сильнішого класу: на пару карток більше, і на всіх рівнях пара — малюнок і назва.
 // У встановленій грі (PWA) адреси не видно, тож вчитель перемикає режим ще й Ctrl+Alt+B — це запам'ятовується на пристрої.
 // ?boost в адресі діє лише на цей запуск: один комп'ютер може відкривати гру різним класам різними посиланнями
 const BOOST_KEY = 'memory-cards-kids-boost';
@@ -868,21 +865,21 @@ const BOOST = boostSaved || new URLSearchParams(location.search).has('boost');
 // pairs — скільки пар на столі; words — пара складається з малюнка й назви (інакше — два однакові малюнки);
 // pts — нейрончиків за пару; theme — про що терміни рівня
 const LEVELS = {
-  easy: { name:'Легко',    ico:'🟢', theme:'Пристрої комп\'ютера',        pairs:BOOST ? 8 : 6,   words:BOOST, pts:8 },
-  mid:  { name:'Середньо', ico:'🟡', theme:'Інформація, мережа, алгоритми', pairs:BOOST ? 10 : 8,  words:true,  pts:10 },
-  hard: { name:'Важко',    ico:'🔴', theme:'Програми, дані й безпека',     pairs:BOOST ? 12 : 10, words:true,  pts:12 },
+  easy: { name:'Легко',    ico:'🟢', theme:'Пристрої комп\'ютера',        pairs:BOOST ? 4 : 3,   words:BOOST, pts:8 },
+  mid:  { name:'Середньо', ico:'🟡', theme:'Інформація, мережа, алгоритми', pairs:BOOST ? 5 : 4,   words:true,  pts:10 },
+  hard: { name:'Важко',    ico:'🔴', theme:'Програми, дані й безпека',     pairs:BOOST ? 6 : 5,   words:true,  pts:12 },
 };
 const NEW_PTS = 6;      // нейрончиків за предмет, якого ще не було в колекції
 const STREAK_PTS = 3;   // за кожну пару, знайдену одразу після іншої пари
 const STAR_PTS = 5;     // за кожну зірку
 const MISS_SHOW = 1100; // стільки мс дві різні картки лишаються відкритими (наступне клацання перевертає їх одразу)
 // Зірки за ходи: ★★★ — не більше 2N − 1 ходів (N — пар), ★★ — не більше 2,5N, ★ — за те, що всі пари знайдено.
-// Учень з гарною пам'яттю в симуляції знаходить 6 пар за 9–11 ходів, 8 — за 12–14, 10 — за 16–18
+// Учень, що нічого не забуває, у симуляції знаходить 3 пари за 4–5 ходів, 4 — за 6–7, 5 — за 7–8: на малому столі зірки знімаються за забуті картки, а не за невдачу
 const starsFor = (moves, pairs)=>moves <= 2 * pairs - 1 ? 3 : moves <= Math.round(2.5 * pairs) ? 2 : 1;
 
 // Терміни рівнів: [малюнок, назва, опис]. Малюнок — <symbol id="w-…"> у розмітці.
 // «|» у назві — де на картці можна перенести довге слово (у колекції й віконці його не видно).
-// Перших (пар + 2) термінів рівня відкрито одразу, решта відкривається за нейрончики (TERM_AT, за порядком у списку)
+// Усі терміни рівня відкриті одразу; на стіл щоразу лягають випадкові (pickTerms)
 const TERMS = {
   easy: [   // 2–3 класи
     ['computer',   "комп'ютер",      "Пристрій, який допомагає людині працювати з інформацією: зберігати, опрацьовувати й передавати її."],
@@ -951,12 +948,9 @@ const TERMS = {
     ['pentablet',  'графічний планшет',    "Пристрій з пером, яким малюють на комп'ютері, як олівцем на папері."],
   ],
 };
-const TERM_AT = [40, 90, 150, 220, 300, 390, 490, 600, 720, 850, 990, 1140];
-// Усі терміни одним списком: { id, level, w — назва, card — назва з місцями переносу, d — опис, at — з якої суми нейрончиків відкритий }
-const ITEMS = Object.entries(TERMS).flatMap(([level, list])=>list.map(([id, w, d], i)=>{
-  const open = LEVELS[level].pairs + 2;
-  return { id, level, w:w.replace(/\|/g, ''), card:w.replace(/\|/g, '­'), d, at:i < open ? 0 : TERM_AT[i - open] };
-}));
+// Усі терміни одним списком: { id, level, w — назва, card — назва з місцями переносу, d — опис }
+const ITEMS = Object.entries(TERMS).flatMap(([level, list])=>list.map(([id, w, d])=>
+  ({ id, level, w:w.replace(/\|/g, ''), card:w.replace(/\|/g, '­'), d })));
 const ITEM = Object.fromEntries(ITEMS.map(it=>[it.id, it]));
 const levelItems = level=>ITEMS.filter(it=>it.level === level);
 
@@ -970,12 +964,12 @@ const STICKERS = [
   { id:'first',    ico:'🎁', name:'Перша пара',        how:'Знайти першу пару',                                         test:(r, p)=>colSize(p) >= 1 },
   { id:'lucky',    ico:'🍀', name:'Щасливчик',         how:'Знайти пару з першого ж ходу',                              test:r=>r.lucky },
   { id:'streak3',  ico:'🔥', name:'Три поспіль',       how:'Знайти три пари поспіль, без жодного промаху між ними',     test:r=>r.bestStreak >= 3 },
-  { id:'streak5',  ico:'⚡', name:'П\'ять поспіль',     how:'Знайти п\'ять пар поспіль, без жодного промаху між ними',   test:r=>r.bestStreak >= 5 },
+  { id:'streak4',  ico:'⚡', name:'Чотири поспіль',    how:'Знайти чотири пари поспіль, без жодного промаху між ними',  test:r=>r.bestStreak >= 4 },
   { id:'elephant', ico:'🐘', name:'Слоняча пам\'ять',   how:'Пройти рівень «Середньо» чи «Важко», жодного разу не забувши, де лежала вже бачена картка', test:r=>r.level !== 'easy' && r.slips === 0 },
   { id:'stars3',   ico:'🌟', name:'Три зірки',         how:'Отримати 3 зірки за гру',                                   test:r=>r.stars === 3 },
   { id:'hard',     ico:'🔴', name:'Сміливець',         how:'Пройти рівень «Важко»',                                     test:r=>r.level === 'hard' },
   { id:'genius',   ico:'🧠', name:'Геніальна пам\'ять', how:'Отримати 3 зірки на рівні «Важко»',                         test:r=>r.level === 'hard' && r.stars === 3 },
-  { id:'fast',     ico:'⏱️', name:'Блискавка',         how:'Знайти всі пари швидше ніж за хвилину',                     test:r=>r.time <= 60 },
+  { id:'fast',     ico:'⏱️', name:'Блискавка',         how:'Пройти рівень «Важко» швидше ніж за 30 секунд',             test:r=>r.level === 'hard' && r.time <= 30 },
   { id:'col15',    ico:'🎒', name:'Повний рюкзак',     how:'Зібрати в колекцію 15 різних предметів',                    test:(r, p)=>colSize(p) >= 15 },
   { id:'col30',    ico:'📚', name:'Книжкова полиця',   how:'Зібрати в колекцію 30 різних предметів',                    test:(r, p)=>colSize(p) >= 30 },
   { id:'col45',    ico:'🏛️', name:'Музей термінів',    how:'Зібрати в колекцію 45 різних предметів',                    test:(r, p)=>colSize(p) >= 45 },
@@ -1128,8 +1122,8 @@ function confetti(n = 70){
 function bump(id){ const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
 /* ================= Майстерня: сорочка карток і стіл ================= */
-// Нейрончики з усіх ігор складаються в скарбничку (store.total). За неї відкриваються нові терміни (TERM_AT),
-// сорочки карток і столи: at — скільки нейрончиків потрібно. Гра на «Легко» дає приблизно 60–100 нейрончиків.
+// Нейрончики з усіх ігор складаються в скарбничку (store.total). За неї відкриваються
+// сорочки карток і столи: at — скільки нейрончиків потрібно. Гра на «Легко» дає приблизно 40–60 нейрончиків.
 // Сорочка — SVG 80×100 (картка 4:5). Без градієнтів: їхній id мусив би бути один на сторінку,
 // а перша копія лежить у прихованому екрані й тоді не малюється ніде
 const svgBack = inner=>`<svg viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
@@ -1204,13 +1198,11 @@ function updateTeacherNote(){
 }
 
 /* ================= Колекція ================= */
-const isOpenItem = it=>store.total >= it.at;
 const gotCount = level=>levelItems(level).filter(it=>store.col[it.id]).length;
 function citemHTML(it){
   const n = store.col[it.id];
   if(n) return `<button type="button" class="citem" data-item="${it.id}">${n > 1 ? `<span class="cnt">×${n}</span>` : ''}${pic(it.id)}${esc(it.w)}</button>`;
-  if(isOpenItem(it)) return `<button type="button" class="citem open" data-item="${it.id}" title="Ще не знайдено">${pic(it.id)}?</button>`;
-  return `<div class="citem locked" title="Відкриється за ${it.at} нейрончиків"><span class="lock">🔒</span><small>${NEURON} ${it.at}</small></div>`;
+  return `<button type="button" class="citem open" data-item="${it.id}" title="Ще не знайдено">${pic(it.id)}?</button>`;
 }
 function renderCollection(){
   $('colCount').textContent = `Зібрано ${colSize(store)} з ${ITEMS.length}`;
@@ -1289,11 +1281,10 @@ document.addEventListener('click', e=>{
   if(st) showToast(`${st.ico} ${st.how}`);
 });
 
-// Що відкриється наступним: оформлення чи новий термін
+// Що відкриється в майстерні наступним
 function nextUnlock(){
   const shop = Object.entries(SHOP).flatMap(([kind, list])=>list.filter(x=>!isOpen(x)).map(x=>({ at:x.at, name:`${SHOP_NAME[kind].toLowerCase()} «${x.name}»` })));
-  const terms = ITEMS.filter(it=>!isOpenItem(it)).map(it=>({ at:it.at, name:`новий термін рівня «${LEVELS[it.level].name}»` }));
-  return [...shop, ...terms].sort((a, b)=>a.at - b.at)[0];
+  return shop.sort((a, b)=>a.at - b.at)[0];
 }
 const pickHTML = (kind, x)=>{
   const open = isOpen(x);
@@ -1450,10 +1441,11 @@ $('profClose').addEventListener('click', ()=>profileOverlay.classList.remove('sh
 let G = null;           // поточна гра
 let lastLevel = 'easy';
 
-// Які терміни лягають на стіл: спершу відкриті, але ще не знайдені, потім уже знайдені (повторення)
+// Які терміни лягають на стіл: випадкові з рівня, спершу ще не знайдені, потім уже знайдені (повторення).
+// Так кожна гра інша, а весь рівень збирається за кілька ігор: 20 термінів — за 7 ігор на «Легко», 5 — на «Середньо», 4 — на «Важко»
 function pickTerms(level, n){
-  const open = levelItems(level).filter(isOpenItem);
-  const fresh = shuffle(open.filter(it=>!store.col[it.id])), known = shuffle(open.filter(it=>store.col[it.id]));
+  const all = levelItems(level);
+  const fresh = shuffle(all.filter(it=>!store.col[it.id])), known = shuffle(all.filter(it=>store.col[it.id]));
   return [...fresh, ...known].slice(0, n);
 }
 
@@ -1644,7 +1636,6 @@ function finish(){
   store.rounds++;
   if(store.lastDay !== today()){ store.lastDay = today(); store.days = (store.days || 0) + 1; }
   const opened = Object.entries(SHOP).flatMap(([kind, list])=>list.filter(x=>x.at > before && isOpen(x)).map(x=>({ kind, x })));
-  const newTerms = ITEMS.filter(it=>it.at > before && isOpenItem(it));
   const run = { level:g.id, stars, time, bestStreak:g.bestStreak, slips:g.slips, lucky:g.lucky };
   const earned = STICKERS.filter(st=>!store.stickers[st.id] && st.test(run, store));
   earned.forEach(st=>store.stickers[st.id] = 1);
@@ -1666,13 +1657,10 @@ function finish(){
     ['Забув, де лежала картка', timesWord(g.slips)],
     ['У скарбничці', neuronsWord(store.total)],
   ].map(([k, v])=>`<li><span>${k}</span><b>${v}</b></li>`).join('');
-  const termsBy = lv=>newTerms.filter(it=>it.level === lv).length;
   $('resUnlock').innerHTML = (opened.length ? `<div class="unlock"><b>🔓 Відкрито в майстерні!</b><div class="unlock-list">${opened.map(({ kind, x })=>
     `<span class="unlock-item">${thumb(kind, x)}${SHOP_NAME[kind]}: ${x.name}</span>`).join('')}</div></div>` : '')
-    + (newTerms.length ? `<div class="unlock"><b>🔓 Нові терміни!</b><div class="unlock-list">${Object.keys(LEVELS).filter(termsBy).map(lv=>
-      `<span class="unlock-item">${LEVELS[lv].ico} ${LEVELS[lv].name}: ${termsBy(lv)}</span>`).join('')}</div></div>` : '')
     + (earned.length ? `<div class="unlock"><b>🎉 ${earned.length > 1 ? 'Нові наліпки' : 'Нова наліпка'}!</b><div class="unlock-list">${earned.map(stickerHTML).join('')}</div></div>` : '');
-  if(opened.length || newTerms.length || earned.length) sparkle(1.2);
+  if(opened.length || earned.length) sparkle(1.2);
 
   if(stars === 3 || (record && prev)){ popper(); bigFanfare(.1); confetti(stars === 3 ? 160 : 90); }
   else fanfare();
